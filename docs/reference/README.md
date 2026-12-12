@@ -15,11 +15,11 @@
 ```text
 reference/
 ├── README.md          本索引
-├── core/              引擎核心:core.md、configuration.md、memory.md、resource.md、tooling.md、code-style.md
+├── core/              引擎核心:core.md、configuration.md、memory.md、resource.md、object-reference.md、object-system-design.md、tooling.md、code-style.md
 ├── rendering/         渲染架构:rhi、cutie-rhi、threading、frame-flow、render-pipeline、
 │                      render-graph、resources、shader-system、material-system、
 │                      graphics.md、render.md(模块速查表)
 ├── modules/           运行时功能模块:world.md、simulation.md、ui-input-window.md
-├── scripting/         脚本:scripting.md、csharp-scripting.md
+├── scripting/         脚本:scripting.md、csharp-scripting.md、object-proxy.md
 └── editor/            编辑器:editor.md、cakery-qt-architecture.md、qt-basics.md
 ```
