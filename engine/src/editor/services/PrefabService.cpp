@@ -24,9 +24,6 @@ dodoe::PPtr<dodoe::Prefab> ResolvePrefabRef(const FsPath& prefabPath)
 {
     auto& resourceManager = dodoe::ResourceManager::Self();
     auto* assetManager = resourceManager.getAssetManager();
-    if (!assetManager) {
-        return {};
-    }
     std::error_code ec;
     FsPath absolute = prefabPath.is_absolute()
         ? prefabPath.lexically_normal()
@@ -37,7 +34,6 @@ dodoe::PPtr<dodoe::Prefab> ResolvePrefabRef(const FsPath& prefabPath)
         return {};
     }
     dodoe::PPtr<dodoe::Prefab> prefabRef(ref);
-    prefabRef.setLegacyPath(dodoe::String(absolute.generic_string()));
     return prefabRef;
 }
 

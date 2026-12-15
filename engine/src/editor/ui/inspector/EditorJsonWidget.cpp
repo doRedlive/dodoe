@@ -901,10 +901,8 @@ QWidget* EditorJsonWidget::buildAssetReferenceField(const String& path,
                 storedPath = ToQString(fileId["path"].get<String>());
             }
         }
-        if (storedPath.isEmpty() && value.contains("legacy_path") && value["legacy_path"].is_string()) {
-            storedPath = ToQString(value["legacy_path"].get<String>());
-        }
     }
+
 
     const AssetBrowserEntry* selected = nullptr;
     for (const auto& asset : assets()) {

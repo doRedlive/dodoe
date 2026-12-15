@@ -80,7 +80,7 @@ namespace dodoe {
 
             PPtr<Material> material = lod->sub_meshes[section_index].material;
             const auto& override_material = section_index < m_override_materials.size() ? m_override_materials[section_index] : PPtr<Material>{};
-            if (override_material.isValid() || !override_material.getLegacyPath().empty()) {
+            if (override_material.isValid()) {
                 material = override_material;
             }
             materials.push_back(material);

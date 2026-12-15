@@ -33,29 +33,6 @@ namespace dodoe {
     template <typename T>
     struct is_asset_handle<AssetHandle<T>> : std::true_type {};
 
-    inline String canonicalize_asset_path(const String& path) {
-        if (path.empty()) {
-            return path;
-        }
-        const FsPath fs_path(path);
-        if (!fs_path.is_absolute()) {
-            return String(fs_path.generic_string());
-        }
-        if (!Project::ActiveProject()) {
-            DO_ERROR("Serializer: drop absolute asset path '{}' (no active project)", path);
-            return String{};
-        }
-        std::error_code ec;
-        const FsPath rel = std::filesystem::relative(fs_path, Project::AssetDirectory(), ec);
-        const String rel_str(rel.generic_string().c_str());
-        if (ec || rel.empty() || rel_str.starts_with("..")) {
-            DO_ERROR("Serializer: drop absolute asset path '{}': outside Assets directory '{}'",
-                     path, Project::AssetDirectory().string());
-            return String{};
-        }
-        return rel_str;
-    }
-
     class DODOE_API Serializer {
     public:
         template <typename T>
@@ -124,14 +101,6 @@ namespace dodoe {
                 Json j = Json::object();
                 j["asset_id"] = Serializer::write(instance.getObjectID().asset_id);
                 j["sub_object_id"] = Serializer::write(instance.getObjectID().local_id);
-                if (!instance.getLegacyPath().empty()) {
-                    if (FsPath(instance.getLegacyPath()).is_absolute()) {
-                        DO_ERROR("Serializer: absolute asset path '{}' is not allowed, use a path relative to Assets",
-                                 instance.getLegacyPath());
-                    } else {
-                        j["legacy_path"] = Serializer::write(instance.getLegacyPath());
-                    }
-                }
                 return j;
             }
             else if constexpr (is_asset_handle<T>::value) {
@@ -172,14 +141,10 @@ namespace dodoe {
             else if constexpr (is_pptr<T>::value) {
                 if (json_context.is_object()) {
                     ObjectID id;
-                    String legacy_path{};
                     if (json_context.contains("asset_id")) {
                         read(json_context.at("asset_id"), id.asset_id);
                     } else if (json_context.contains("file_id")) {
                         const auto& fid = json_context.at("file_id");
-                        if (fid.contains("path")) {
-                            read(fid.at("path"), legacy_path);
-                        }
                         if (fid.contains("file_uuid")) {
                             read(fid.at("file_uuid"), id.asset_id);
                         } else if (json_context.contains("uuid")) {
@@ -189,11 +154,7 @@ namespace dodoe {
                     if (json_context.contains("sub_object_id")) {
                         read(json_context.at("sub_object_id"), id.local_id);
                     }
-                    if (legacy_path.empty() && json_context.contains("legacy_path") && json_context["legacy_path"].is_string()) {
-                        read(json_context.at("legacy_path"), legacy_path);
-                    }
                     instance = T(id);
-                    instance.setLegacyPath(canonicalize_asset_path(legacy_path));
                 }
                 return instance;
             }

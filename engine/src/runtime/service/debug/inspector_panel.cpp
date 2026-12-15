@@ -108,7 +108,6 @@ namespace dodoe {
         struct AssetRefLayout {
             ObjectID id{};
             InstanceID instance_id{0};
-            String legacy_path{};
         };
         static_assert(sizeof(AssetRefLayout) == sizeof(PPtr<Object>));
 

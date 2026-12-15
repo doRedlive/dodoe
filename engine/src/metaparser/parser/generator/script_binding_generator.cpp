@@ -231,18 +231,10 @@ namespace Generator
                 info.cpp_ret_type = "int";
                 info.cpp_get_params = "";
                 info.cpp_set_params = "int v";
-                if (info.field_type_cpp == "PPtr<Texture>") {
-                    info.cpp_getter_body =
-                        "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { "
-                        "if (auto* obj = c->" + fieldName + ".get()) return (int)obj->getInstanceID(); "
-                        "if (!c->" + fieldName + ".getLegacyPath().empty()) { if (auto* obj = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID(c->" + fieldName + ".getLegacyPath()))) return (int)obj->getInstanceID(); } "
-                        "} return 0;";
-                } else {
-                    info.cpp_getter_body =
-                        "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { "
-                        "if (auto* obj = c->" + fieldName + ".get()) return (int)obj->getInstanceID(); "
-                        "} return 0;";
-                }
+                info.cpp_getter_body =
+                    "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { "
+                    "if (auto* obj = c->" + fieldName + ".get()) return (int)obj->getInstanceID(); "
+                    "} return 0;";
                 const std::string dirtyAssign = markDirty ? "        c->dirty = true;\n" : "";
                 info.cpp_setter_body =
                     "if (auto* c = TryGetComponent<" + compName + ">(uuid)) {\n"
