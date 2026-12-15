@@ -13,6 +13,7 @@
 #include "baseline_mesh_drawer.h"
 #include "baseline_scene_textures.h"
 #include "passes/baseline_gbuffer_pass.h"
+#include "passes/baseline_decal_pass.h"
 #include "passes/baseline_lighting_pass.h"
 #include "passes/baseline_shadow_pass.h"
 #include "passes/baseline_sky_pass.h"
@@ -49,6 +50,7 @@ namespace dodoe {
 
         BaselineMeshDrawer m_mesh_drawer{};
         Scope<BaselineGBufferPass> m_gbuffer_pass{};
+        Scope<BaselineDecalPass> m_decal_pass{};
         Scope<BaselineLightingPass> m_lighting_pass{};
         Scope<BaselineShadowPass> m_shadow_pass{};
         Scope<BaselineSkyPass> m_sky_pass{};
@@ -77,6 +79,8 @@ namespace dodoe {
                         RenderScene& scene);
         void renderGBuffer(const BaselineFrameContext& frame, RenderView& view, RenderScene& scene,
                            const GfxViewportState& viewport_state);
+        void renderDecals(const BaselineFrameContext& frame, RenderView& view, RenderScene& scene,
+                          const GfxViewportState& viewport_state);
         void renderLighting(const BaselineFrameContext& frame, RenderView& view, RenderScene& scene,
                             const GfxViewportState& viewport_state);
         void renderPostProcess(const BaselineFrameContext& frame, RenderView& view,

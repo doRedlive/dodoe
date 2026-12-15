@@ -123,6 +123,27 @@ namespace dodoe {
         EnqueueSceneCommand(std::move(cmd));
     }
 
+    void RenderCommandQueue::AddDecal(Scope<DecalRenderObject> decal) {
+        SceneCommand cmd;
+        cmd.type = SceneCommandType::AddDecal;
+        cmd.decal = std::move(decal);
+        EnqueueSceneCommand(std::move(cmd));
+    }
+
+    void RenderCommandQueue::UpdateDecal(Scope<DecalRenderObject> decal) {
+        SceneCommand cmd;
+        cmd.type = SceneCommandType::UpdateDecal;
+        cmd.decal = std::move(decal);
+        EnqueueSceneCommand(std::move(cmd));
+    }
+
+    void RenderCommandQueue::RemoveDecal(UUID id) {
+        SceneCommand cmd;
+        cmd.type = SceneCommandType::RemoveDecal;
+        cmd.id = id;
+        EnqueueSceneCommand(std::move(cmd));
+    }
+
     void RenderCommandQueue::SubmitUI(DynamicArray<UISceneInfo> instances) {
         SceneCommand cmd;
         cmd.type = SceneCommandType::SubmitUIBatch;

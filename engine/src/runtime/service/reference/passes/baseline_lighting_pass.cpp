@@ -15,6 +15,7 @@ namespace dodoe {
         constexpr UInt32 kShadowMapSlot = shader_bindings::kPassBindingInput3;
         constexpr UInt32 kSkyboxSlot = shader_bindings::kPassBindingInput4;
         constexpr UInt32 kBrdfLutSlot = shader_bindings::kPassBindingInput5;
+        constexpr UInt32 kDecalBufferSlot = shader_bindings::kPassBindingInput6;
         constexpr UInt32 kSceneDepthSlot = shader_bindings::kPassBindingInput7;
     }
 
@@ -28,6 +29,7 @@ namespace dodoe {
                 .texture(kShadowMapSlot)
                 .texture(kSkyboxSlot)
                 .texture(kBrdfLutSlot)
+                .texture(kDecalBufferSlot)
                 .texture(kSceneDepthSlot)
                 .sampler(shader_bindings::kPassBindingSampler)
                 .build(),
@@ -69,6 +71,8 @@ namespace dodoe {
                 GfxFormat::UNKNOWN, GfxAllSubresources, GfxTextureDimension::TextureCube));
             resources.addItem(GfxBindingSetItem::Texture_SRV(
                 kBrdfLutSlot, brdf_lut_handle ? brdf_lut_handle->getRHIHandle().Get() : nullptr));
+            resources.addItem(GfxBindingSetItem::Texture_SRV(
+                kDecalBufferSlot, textures.getDecalBuffer()->getRHIHandle().Get()));
             resources.addItem(GfxBindingSetItem::Texture_SRV(kSceneDepthSlot, textures.getDepth()->getRHIHandle().Get()));
 
             m_pass.writeConstants(&lights.lights[i], sizeof(BaselineLightShaderData));

@@ -36,6 +36,7 @@ layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_INPUT2) uniform texture2D 
 layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_INPUT3) uniform texture2D u_ShadowMap;
 layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_INPUT4) uniform textureCube u_SkyboxTexture;
 layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_INPUT5) uniform texture2D u_BrdfLut;
+layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_INPUT6) uniform texture2D u_DecalBuffer;
 layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_INPUT7) uniform texture2D u_SceneDepth;
 layout(set = DOE_SET_PASS, binding = DOE_PASS_BINDING_SAMPLER) uniform sampler u_Sampler;
 #include "common/baseline_shadow_csm.glsl"
@@ -116,6 +117,8 @@ void main()
 
     vec3 n = BaselineOctDecode(gbuffer_a.rg);
     vec3 base_color = BaselineSrgbToLinear(gbuffer_c.rgb);
+    vec4 decal = texture(sampler2D(u_DecalBuffer, u_Sampler), v_UV);
+    base_color = decal.rgb + base_color * (1.0 - clamp(decal.a, 0.0, 1.0));
     float ao = clamp(gbuffer_c.a, 0.0, 1.0);
     float metallic = clamp(gbuffer_b.r, 0.0, 1.0);
     float specular = clamp(gbuffer_b.g, 0.0, 1.0);

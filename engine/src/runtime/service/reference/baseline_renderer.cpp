@@ -43,6 +43,7 @@ namespace dodoe {
 
         m_mesh_drawer.initialize(m_context);
         m_gbuffer_pass = create_scope<BaselineGBufferPass>();
+        m_decal_pass = create_scope<BaselineDecalPass>();
         m_lighting_pass = create_scope<BaselineLightingPass>();
         m_shadow_pass = create_scope<BaselineShadowPass>();
         m_sky_pass = create_scope<BaselineSkyPass>();
@@ -59,7 +60,7 @@ namespace dodoe {
         m_present_pass = create_scope<BaselinePresentPass>();
 
         BaselineRenderPass* passes[] = {
-            m_gbuffer_pass.get(), m_lighting_pass.get(), m_shadow_pass.get(), m_sky_pass.get(),
+            m_gbuffer_pass.get(), m_decal_pass.get(), m_lighting_pass.get(), m_shadow_pass.get(), m_sky_pass.get(),
             m_sprite_pass.get(), m_outline_pass.get(), m_temporal_aa_pass.get(), m_exposure_pass.get(),
             m_post_process_pass.get(), m_ui_pass.get(),
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
@@ -97,6 +98,7 @@ namespace dodoe {
         m_sky_pass.reset();
         m_shadow_pass.reset();
         m_lighting_pass.reset();
+        m_decal_pass.reset();
         m_gbuffer_pass.reset();
         m_mesh_drawer.shutdown();
         m_textures.release();
@@ -184,6 +186,7 @@ namespace dodoe {
     void BaselineRenderer::ensurePipelines(const cutie::FramebufferInfo& swapchain_framebuffer_info) {
         const auto& textures = m_textures;
         m_gbuffer_pass->ensurePipeline(textures.getGbufferFramebufferInfo());
+        m_decal_pass->ensurePipeline(textures.getDecalFramebufferInfo());
         m_lighting_pass->ensurePipeline(textures.getSceneColorFramebufferInfo());
         m_shadow_pass->ensurePipeline();
         m_sky_pass->ensurePipeline(textures.getSceneColorFramebufferInfo());
@@ -227,6 +230,20 @@ namespace dodoe {
         m_context.command_list->endMarker();
     }
 
+    void BaselineRenderer::renderDecals(const BaselineFrameContext& frame, RenderView& view, RenderScene& scene,
+                                        const GfxViewportState& viewport_state) {
+        const auto& textures = *frame.textures;
+        m_context.command_list->beginMarker("Baseline.Decals");
+        transition(textures.getDecalBuffer(), GfxResourceStates::RenderTarget);
+        transition(textures.getGbufferA(), GfxResourceStates::ShaderResource);
+        transition(textures.getDepth(), GfxResourceStates::ShaderResource);
+        flushBarriers();
+        frame.command_list->clearTextureFloat(textures.getDecalBuffer()->getRHI(), GfxAllSubresources,
+            GfxColor(0.0f, 0.0f, 0.0f, 0.0f));
+        m_decal_pass->render(frame, view, scene, viewport_state);
+        m_context.command_list->endMarker();
+    }
+
     void BaselineRenderer::renderLighting(const BaselineFrameContext& frame, RenderView& view, RenderScene& scene,
                                           const GfxViewportState& viewport_state) {
         const auto& textures = *frame.textures;
@@ -243,6 +260,7 @@ namespace dodoe {
         transition(textures.getGbufferC(), GfxResourceStates::ShaderResource);
         transition(textures.getGbufferD(), GfxResourceStates::ShaderResource);
         transition(textures.getDepth(), GfxResourceStates::ShaderResource);
+        transition(textures.getDecalBuffer(), GfxResourceStates::ShaderResource);
         flushBarriers();
 
         m_lighting_pass->render(frame, scene, viewport_state, textures.getSceneColorFramebuffer(), m_lights);
@@ -298,6 +316,7 @@ namespace dodoe {
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
         m_pick_pass->render(frame, view, viewport_state, m_mesh_drawer);
 #endif
+        renderDecals(frame, view, scene, viewport_state);
         renderLighting(frame, view, scene, viewport_state);
         renderPostProcess(frame, view, viewport_state);
     }

@@ -19,6 +19,7 @@
 #include "systems/audio_play_run_sys.h"
 #include "systems/camera_run_sys.h"
 #include "systems/circle_renderer_run_sys.h"
+#include "systems/decal_renderer_run_sys.h"
 #include "systems/foliage_renderer_run_sys.h"
 #include "systems/light_run_sys.h"
 #include "systems/line_renderer_run_sys.h"
@@ -133,6 +134,7 @@ namespace dodoe {
         void WarmupComponentsPools(Registry& reg) {
             reg.ensurePoolExists<ActiveComponent>();
             reg.ensurePoolExists<CameraComponent>();
+            reg.ensurePoolExists<DecalRendererComponent>();
             reg.ensurePoolExists<CircleRendererComponent>();
             reg.ensurePoolExists<AnimatorComponent>();
             reg.ensurePoolExists<AnimationPoseComponent>();
@@ -296,6 +298,7 @@ namespace dodoe {
         Ref<System> audio_play = create_ref<AudioPlayRunSystem>();
         Ref<System> foliage_renderer = is_2d_only ? nullptr : create_ref<FoliageRendererRunSystem>();
         Ref<System> mesh_system = is_2d_only ? nullptr : create_ref<MeshRendererRunSystem>();
+        Ref<System> decal_renderer = is_2d_only ? nullptr : create_ref<DecalRendererRunSystem>();
         Ref<System> sprite_renderer = create_ref<SpriteRendererRunSystem>();
         Ref<System> tilemap_renderer = create_ref<TilemapRendererRunSystem>();
         Ref<System> rect_renderer = create_ref<RectRendererRunSystem>();
@@ -314,6 +317,7 @@ namespace dodoe {
         registerRuntimeSystem(audio_play);
         registerRuntimeSystem(foliage_renderer);
         registerRuntimeSystem(mesh_system);
+        registerRuntimeSystem(decal_renderer);
         registerRuntimeSystem(sprite_renderer);
         registerRuntimeSystem(tilemap_renderer);
         registerRuntimeSystem(rect_renderer);
@@ -331,6 +335,7 @@ namespace dodoe {
         registerSimulationSystem(audio_play);
         registerSimulationSystem(foliage_renderer);
         registerSimulationSystem(mesh_system);
+        registerSimulationSystem(decal_renderer);
         registerSimulationSystem(sprite_renderer);
         registerSimulationSystem(tilemap_renderer);
         registerSimulationSystem(rect_renderer);
@@ -545,10 +550,6 @@ namespace dodoe {
     Scene* World::loadScene(const String& name, LoadSceneMode mode) {
         DO_PROFILE_SCOPE_CATEGORY("World::loadScene", "startup");
         auto* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("loadScene: AssetManager not available");
-            return nullptr;
-        }
 
         const String asset_url((FsPath("Scenes") / (name + ".doscn")).generic_string().c_str());
         DO_PROFILE_MARK("World::loadScene.resolveAsset", "startup");
@@ -757,11 +758,6 @@ namespace dodoe {
         auto future = promise->get_future();
 
         auto* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("loadSceneAsync: AssetManager not available");
-            promise->set_value(nullptr);
-            return future;
-        }
 
         const String asset_url((FsPath("Scenes") / (name + ".doscn")).generic_string().c_str());
 

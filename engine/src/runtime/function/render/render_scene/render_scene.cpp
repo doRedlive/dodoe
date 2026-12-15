@@ -48,6 +48,8 @@ namespace dodoe {
     void RenderScene::reset() {
         m_primitive_objects.clear();
         m_sprite_objects.clear();
+        m_decal_objects.clear();
+        m_decal_data_dirty = true;
         m_scene_data_dirty = true;
         m_primitive_scene_info_indices.clear();
         m_light_scene_info_indices.clear();
@@ -217,6 +219,32 @@ namespace dodoe {
         markSpriteDirty(id, SpriteUpdateType::Removed);
     }
 
+    void RenderScene::addDecal(Scope<DecalRenderObject> decal) {
+        DO_ASSERT(decal != nullptr, "RenderScene::addDecal requires valid decal");
+
+        const UUID id = decal->getUUID();
+        Bool changed = true;
+        const auto existing_it = m_decal_objects.find(id);
+        if (existing_it != m_decal_objects.end()) {
+            const RenderObjectDirtyFlags flags = decal->diff(*existing_it->second);
+            changed = flags != RenderObjectDirtyFlags::None ||
+                decal->getWorldTransform() != existing_it->second->getWorldTransform();
+        }
+
+        m_decal_objects[id] = std::move(decal);
+        m_decal_data_dirty = m_decal_data_dirty || changed;
+    }
+
+    void RenderScene::updateDecal(Scope<DecalRenderObject> decal) {
+        addDecal(std::move(decal));
+    }
+
+    void RenderScene::removeDecal(const UUID id) {
+        if (m_decal_objects.erase(id) > 0) {
+            m_decal_data_dirty = true;
+        }
+    }
+
     void RenderScene::submitUIInstances(DynamicArray<UISceneInfo> instances) {
         m_ui_scene_infos = std::move(instances);
     }
@@ -268,6 +296,11 @@ namespace dodoe {
     const SpriteRenderObject* RenderScene::findSprite(const UUID id) const {
         const auto it = m_sprite_objects.find(id);
         return it != m_sprite_objects.end() ? it->second.get() : nullptr;
+    }
+
+    const DecalRenderObject* RenderScene::findDecal(const UUID id) const {
+        const auto it = m_decal_objects.find(id);
+        return it != m_decal_objects.end() ? it->second.get() : nullptr;
     }
 
     PrimitiveSceneInfo* RenderScene::findPrimitiveSceneInfo(const UUID id) {
@@ -391,21 +424,10 @@ namespace dodoe {
             }
             const ObjectID& object_id = texture_ptr.getObjectID();
             if (object_id.isValid()) {
-                Texture2D* tex = ResourceManager::Self().loadObject<Texture2D>(object_id.asset_id, object_id.local_id);
+                Texture2D* tex = ResourceManager::Self().loadObject<Texture2D>(object_id);
                 if (!tex) {
                     DO_WARN("RenderScene: texture asset not loadable (asset_id={}, local_id={})",
                             static_cast<UInt64>(object_id.asset_id), object_id.local_id);
-                }
-                return tex;
-            }
-            if (!texture_ptr.getLegacyPath().empty()) {
-                const String legacy_path = texture_ptr.getLegacyPath();
-                Texture2D* tex = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID(legacy_path));
-                if (!tex) {
-                    tex = ResourceManager::Self().loadObject<Texture2D>(UUID(static_cast<UInt64>(string2hash(legacy_path))), 0);
-                }
-                if (!tex) {
-                    DO_WARN("RenderScene: texture path not resolvable ('{}')", legacy_path);
                 }
                 return tex;
             }
@@ -423,10 +445,7 @@ namespace dodoe {
             Material* material = material_ptr.get();
             if (!material && material_ptr.getObjectID().isValid()) {
                 const ObjectID& object_id = material_ptr.getObjectID();
-                material = ResourceManager::Self().loadObject<Material>(object_id.asset_id, object_id.local_id);
-            }
-            if (!material && !material_ptr.getLegacyPath().empty()) {
-                material = ResourceManager::Self().loadObjectByPath<Material>(FileID(material_ptr.getLegacyPath()));
+                material = ResourceManager::Self().loadObject<Material>(object_id);
             }
 
             UnorderedMap<String, MaterialParamValue> overrides;
@@ -436,9 +455,8 @@ namespace dodoe {
                     val.texture = tex;
                     overrides[name] = val;
                 } else if (texture_ptr.isValid()) {
-                    DO_WARN("RenderScene: texture resolve failed for '{}' (asset_id={}, legacy_path='{}')",
-                            name, static_cast<UInt64>(texture_ptr.getObjectID().asset_id),
-                            texture_ptr.getLegacyPath());
+                    DO_WARN("RenderScene: texture resolve failed for '{}' (asset_id={})",
+                            name, static_cast<UInt64>(texture_ptr.getObjectID().asset_id));
                 }
             };
             auto addFloat = [&](const String& name, Float value) {
@@ -463,9 +481,8 @@ namespace dodoe {
                 const Vector3f& emissive = material->getEmissive();
                 addVec3("emissive", emissive.x, emissive.y, emissive.z);
             } else if (material_ptr.isValid()) {
-                DO_WARN("RenderScene: material resolve failed (asset_id={}, legacy_path='{}')",
-                        static_cast<UInt64>(material_ptr.getObjectID().asset_id),
-                        material_ptr.getLegacyPath());
+                DO_WARN("RenderScene: material resolve failed (asset_id={})",
+                        static_cast<UInt64>(material_ptr.getObjectID().asset_id));
             }
 
             String instance_name = String(fmt::format("Mat_{}_{}", info.getId().value(), i));

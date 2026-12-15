@@ -6,6 +6,7 @@
 
 #include "runtime/service/camera/fly_camera_layer.h"
 #include "runtime/service/reference/render_reference_layer.h"
+#include "renderer_decal_test_layer.h"
 
 namespace cutie {
 
@@ -15,6 +16,7 @@ namespace cutie {
             : dodoe::Application(spec) {
                 m_context->getLayerStack().pushLayer(DODOE_NEW(dodoe::RenderReferenceLayer, dodoe::AllocCategory::Object, "Renderer"));
                 m_context->getLayerStack().pushLayer(DODOE_NEW(dodoe::FlyCameraLayer, dodoe::AllocCategory::Object, "FlyCamera"));
+                m_context->getLayerStack().pushLayer(DODOE_NEW(RendererDecalTestLayer, dodoe::AllocCategory::Object, "RendererDecalTest"));
         }
 
         ~RendererApp() override = default;

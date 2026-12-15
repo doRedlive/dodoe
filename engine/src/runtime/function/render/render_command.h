@@ -9,6 +9,7 @@
 #include "runtime/function/render/texture/texture.h"
 #include "render_scene/primitive_render_object.h"
 #include "render_scene/sprite_render_object.h"
+#include "render_scene/decal_render_object.h"
 #include "render_scene/light_scene_info.h"
 #include "render_scene/ui_scene_info.h"
 
@@ -32,6 +33,9 @@ namespace dodoe {
         AddSprite,
         RemoveSprite,
         UpdateSpriteTransform,
+        AddDecal,
+        UpdateDecal,
+        RemoveDecal,
         SubmitUIBatch,
         UpdateSkinning,
     };
@@ -43,6 +47,7 @@ namespace dodoe {
         Scope<PrimitiveRenderObject> primitive{};
         LightSceneInfo light{};
         Scope<SpriteRenderObject> sprite{};
+        Scope<DecalRenderObject> decal{};
         DynamicArray<UISceneInfo> ui_scene_infos{};
         DynamicArray<Matrix4f> skinning_matrices{};
     };

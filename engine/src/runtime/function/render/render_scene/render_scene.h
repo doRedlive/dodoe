@@ -6,6 +6,7 @@
 
 #include "primitive_render_object.h"
 #include "sprite_render_object.h"
+#include "decal_render_object.h"
 
 #include "primitive_scene_info.h"
 #include "render_scene_delta.h"
@@ -96,7 +97,9 @@ namespace dodoe {
         friend class Managed<RenderScene, RenderSceneCreateInfo>;
         UnorderedMap<UUID, Scope<PrimitiveRenderObject>> m_primitive_objects{};
         UnorderedMap<UUID, Scope<SpriteRenderObject>> m_sprite_objects{};
+        UnorderedMap<UUID, Scope<DecalRenderObject>> m_decal_objects{};
         UnorderedMap<UUID, GpuObjectHandle> m_cpu_to_gpu_map{};
+        Bool m_decal_data_dirty{true};
 
         UnorderedMap<UUID, DynamicArray<GpuObjectHandle>> m_primitive_gpu_handles{};
         Bool m_scene_data_dirty{true};
@@ -137,6 +140,10 @@ namespace dodoe {
         void updateSpriteTransform(UUID id, const Matrix4f& world_transform);
         void removeSprite(UUID id);
 
+        void addDecal(Scope<DecalRenderObject> decal);
+        void updateDecal(Scope<DecalRenderObject> decal);
+        void removeDecal(UUID id);
+
         void submitUIInstances(DynamicArray<UISceneInfo> instances);
 
         void updateSkinning(DynamicArray<Matrix4f> matrices);
@@ -154,10 +161,15 @@ namespace dodoe {
         [[nodiscard]] Bool hasPrimitive(UUID id) const { return m_primitive_objects.find(id) != m_primitive_objects.end(); }
         [[nodiscard]] Bool hasLight(UUID id) const { return m_light_scene_info_indices.find(RenderId(static_cast<UInt64>(id))) != m_light_scene_info_indices.end(); }
         [[nodiscard]] Bool hasSprite(UUID id) const { return m_sprite_objects.find(id) != m_sprite_objects.end(); }
+        [[nodiscard]] Bool hasDecal(UUID id) const { return m_decal_objects.find(id) != m_decal_objects.end(); }
+        [[nodiscard]] Bool isDecalDataDirty() const { return m_decal_data_dirty; }
+        void clearDecalDataDirty() { m_decal_data_dirty = false; }
+        [[nodiscard]] const UnorderedMap<UUID, Scope<DecalRenderObject>>& getDecalObjects() const { return m_decal_objects; }
 
         [[nodiscard]] PrimitiveRenderObject* findPrimitive(UUID id);
         [[nodiscard]] const PrimitiveRenderObject* findPrimitive(UUID id) const;
         [[nodiscard]] const SpriteRenderObject* findSprite(UUID id) const;
+        [[nodiscard]] const DecalRenderObject* findDecal(UUID id) const;
         [[nodiscard]] const SpriteSceneInfo* findSpriteSceneInfo(UUID id) const;
 
         [[nodiscard]] GpuScene* getGpuScene() const { return m_gpu_scene.get(); }

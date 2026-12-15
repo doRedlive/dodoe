@@ -11,6 +11,7 @@
 #include "runtime/function/world/components/bone_attachment_component.h"
 #include "runtime/function/world/components/box_collider_component.h"
 #include "runtime/function/world/components/camera_component.h"
+#include "runtime/function/world/components/decal_renderer_component.h"
 #include "runtime/function/world/components/capsule_collider_component.h"
 #include "runtime/function/world/components/circle_renderer_component.h"
 #include "runtime/function/world/components/collider2d_component.h"

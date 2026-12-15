@@ -18,6 +18,8 @@ namespace dodoe {
         GfxTextureHandle m_gbuffer_depth{};
         GfxTextureHandle m_velocity{};
         GfxFramebufferHandle m_gbuffer_framebuffer{};
+        GfxTextureHandle m_decal_buffer{};
+        GfxFramebufferHandle m_decal_framebuffer{};
 
         GfxTextureHandle m_scene_color{};
         GfxFramebufferHandle m_lighting_framebuffer{};
@@ -52,17 +54,20 @@ namespace dodoe {
         [[nodiscard]] const GfxTextureHandle& getGbufferD() const { return m_gbuffer_d; }
         [[nodiscard]] const GfxTextureHandle& getDepth() const { return m_gbuffer_depth; }
         [[nodiscard]] const GfxTextureHandle& getVelocity() const { return m_velocity; }
+        [[nodiscard]] const GfxTextureHandle& getDecalBuffer() const { return m_decal_buffer; }
         [[nodiscard]] const GfxTextureHandle& getSceneColor() const { return m_scene_color; }
         [[nodiscard]] const GfxTextureHandle& getToneMapColor() const { return m_tone_map_color; }
         [[nodiscard]] const GfxTextureHandle& getPickId() const { return m_pick_id; }
 
         [[nodiscard]] cutie::IFramebuffer* getGbufferFramebuffer() const { return m_gbuffer_framebuffer->getRHI(); }
+        [[nodiscard]] cutie::IFramebuffer* getDecalFramebuffer() const { return m_decal_framebuffer->getRHI(); }
         [[nodiscard]] cutie::IFramebuffer* getSceneColorFramebuffer() const { return m_lighting_framebuffer->getRHI(); }
         [[nodiscard]] cutie::IFramebuffer* getSpriteFramebuffer() const { return m_sprite_framebuffer->getRHI(); }
         [[nodiscard]] cutie::IFramebuffer* getToneMapFramebuffer() const { return m_tone_map_framebuffer->getRHI(); }
         [[nodiscard]] cutie::IFramebuffer* getPickFramebuffer() const { return m_pick_framebuffer->getRHI(); }
 
         [[nodiscard]] const cutie::FramebufferInfo& getGbufferFramebufferInfo() const { return m_gbuffer_framebuffer->getFramebufferInfo().getRHI(); }
+        [[nodiscard]] const cutie::FramebufferInfo& getDecalFramebufferInfo() const { return m_decal_framebuffer->getFramebufferInfo().getRHI(); }
         [[nodiscard]] const cutie::FramebufferInfo& getSceneColorFramebufferInfo() const { return m_lighting_framebuffer->getFramebufferInfo().getRHI(); }
         [[nodiscard]] const cutie::FramebufferInfo& getSpriteFramebufferInfo() const { return m_sprite_framebuffer->getFramebufferInfo().getRHI(); }
         [[nodiscard]] const cutie::FramebufferInfo& getLdrFramebufferInfo() const { return m_tone_map_framebuffer->getFramebufferInfo().getRHI(); }

@@ -10,6 +10,8 @@ namespace dodoe {
         return m_gbuffer_framebuffer && m_gbuffer_framebuffer->isGpuReady() &&
             m_extent == extent &&
             m_velocity && m_velocity->isGpuReady() &&
+            m_decal_buffer && m_decal_buffer->isGpuReady() &&
+            m_decal_framebuffer && m_decal_framebuffer->isGpuReady() &&
             m_scene_color && m_scene_color->isGpuReady() &&
             m_temporal_aa_history[0] && m_temporal_aa_history[0]->isGpuReady() &&
             m_temporal_aa_history[1] && m_temporal_aa_history[1]->isGpuReady() &&
@@ -107,6 +109,8 @@ namespace dodoe {
         m_scene_color = CreateColorTarget(device, width, height, GfxFormat::RGBA16_FLOAT, "BaselineSceneColor");
         m_gbuffer_framebuffer = CreateFramebuffer(device,
             {m_scene_color, m_gbuffer_a, m_gbuffer_b, m_gbuffer_c, m_gbuffer_d, m_velocity}, m_gbuffer_depth);
+        m_decal_buffer = CreateColorTarget(device, width, height, GfxFormat::RGBA16_FLOAT, "BaselineDecalDBuffer");
+        m_decal_framebuffer = CreateFramebuffer(device, {m_decal_buffer});
 
         m_lighting_framebuffer = CreateFramebuffer(device, {m_scene_color});
         m_sprite_framebuffer = CreateFramebuffer(device, {m_scene_color}, m_gbuffer_depth);
@@ -137,6 +141,8 @@ namespace dodoe {
         m_gbuffer_depth = nullptr;
         m_velocity = nullptr;
         m_gbuffer_framebuffer = nullptr;
+        m_decal_buffer = nullptr;
+        m_decal_framebuffer = nullptr;
         m_scene_color = nullptr;
         m_lighting_framebuffer = nullptr;
         m_sprite_framebuffer = nullptr;

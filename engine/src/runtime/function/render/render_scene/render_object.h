@@ -10,7 +10,8 @@ namespace dodoe {
     enum class RenderObjectType : UInt8 {
         StaticMesh,
         Foliage,
-        Sprite
+        Sprite,
+        Decal
     };
 
     enum class RenderObjectDirtyFlags : UInt32 {

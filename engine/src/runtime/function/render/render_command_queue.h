@@ -28,6 +28,10 @@ namespace dodoe {
         static void RemoveSprite(UUID id);
         static void UpdateSpriteTransform(UUID id, const Matrix4f& world_transform);
 
+        static void AddDecal(Scope<DecalRenderObject> decal);
+        static void UpdateDecal(Scope<DecalRenderObject> decal);
+        static void RemoveDecal(UUID id);
+
         static void SubmitUI(DynamicArray<UISceneInfo> instances);
         static void UpdateSkinning(DynamicArray<Matrix4f> matrices);
     };

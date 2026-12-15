@@ -557,6 +557,15 @@ namespace dodoe {
         case SceneCommandType::UpdateSpriteTransform:
             scene.updateSpriteTransform(cmd.id, cmd.transform);
             break;
+        case SceneCommandType::AddDecal:
+            scene.addDecal(std::move(cmd.decal));
+            break;
+        case SceneCommandType::UpdateDecal:
+            scene.updateDecal(std::move(cmd.decal));
+            break;
+        case SceneCommandType::RemoveDecal:
+            scene.removeDecal(cmd.id);
+            break;
         case SceneCommandType::SubmitUIBatch:
             scene.submitUIInstances(std::move(cmd.ui_scene_infos));
             break;

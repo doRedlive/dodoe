@@ -200,6 +200,7 @@ namespace dodoe {
         registerComponent<AudioListenerComponent>("AudioListenerComponent");
         registerComponent<BoneAttachmentComponent>("BoneAttachmentComponent");
         registerComponent<CameraComponent>("CameraComponent");
+        registerComponent<DecalRendererComponent>("DecalRendererComponent");
         registerComponent<BoxColliderComponent>("BoxColliderComponent");
         registerComponent<BoxCollider2DComponent>("BoxCollider2DComponent");
         registerComponent<CapsuleColliderComponent>("CapsuleColliderComponent");
