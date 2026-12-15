@@ -12,6 +12,7 @@
 #include "runtime/resource/file/file_system.h"
 #include "runtime/resource/resource_manager.h"
 #include "runtime/resource/asset/asset_manager.h"
+#include "runtime/resource/asset/types/cubemap_asset.h"
 #include "runtime/resource/parser/texture_blob.h"
 #include "runtime/function/render/render_command.h"
 #include "runtime/function/render/render_settings.h"
@@ -24,12 +25,12 @@ namespace dodoe {
 
     namespace {
 
+        UnorderedMap<InstanceID, Scope<TextureCubemap>> s_cubemap_asset_cache{};
+
         ObjectID ResolveTextureRef(const String& path) {
-            if (auto* asset_manager = ResourceManager::Self().getAssetManager()) {
-                const ObjectID ref = asset_manager->resolvePathToRef(FileID(path));
-                if (ref.isValid()) {
-                    return ref;
-                }
+            const ObjectID ref = ResourceManager::Self().getAssetManager()->resolvePathToRef(FileID(path));
+            if (ref.isValid()) {
+                return ref;
             }
             return ObjectID{UUID(static_cast<UInt64>(string2hash(path))), 0};
         }
@@ -224,6 +225,53 @@ namespace dodoe {
         return texture_manager->loadCubemapTexture(face_paths);
     }
 
+    Texture2D* Texture2D::Create(const ObjectID& id, const TextureAsset& asset) {
+        const TextureBlob& data = asset.getBlob();
+        if (!data.isValid()) {
+            DO_ERROR("Texture2D::Create: texture asset '{}' has no pixel data", asset.getName());
+            return nullptr;
+        }
+
+        const Size_t bytes_per_channel = data.is_hdr ? sizeof(Float) : sizeof(UByte);
+        const Size_t data_size = static_cast<Size_t>(data.width) * static_cast<Size_t>(data.height) * 4u * bytes_per_channel;
+
+        auto texture = create_scope<Texture2D>(id);
+        Texture2D* texture_raw = texture.get();
+        texture_raw->setDimensions(data.width, data.height);
+        texture_raw->setName(asset.getName());
+
+        ResourceCommand cmd;
+        cmd.type = ResourceCommandType::CreateTexture;
+        cmd.texture_object = std::move(texture);
+        cmd.texture_is_hdr = data.is_hdr;
+        if (data.pixels && data_size > 0) {
+            cmd.resource_data.assign(static_cast<const UInt8*>(data.pixels), static_cast<const UInt8*>(data.pixels) + data_size);
+        }
+        if (auto* rs = GetRenderSystem()) {
+            rs->getCommandRecorder().recordResourceCommand(std::move(cmd));
+        }
+        return texture_raw;
+    }
+
+    TextureCubemap* TextureCubemap::Create(const ObjectID& id, const CubemapAsset& asset) {
+        if (const InstanceID existing = Object::FindInstanceID(id); existing != 0) {
+            if (auto* obj = Object::FindObjectFromInstanceID(existing)) {
+                return static_cast<TextureCubemap*>(obj);
+            }
+        }
+
+        auto texture = create_scope<TextureCubemap>(id);
+        TextureCubemap* texture_raw = texture.get();
+        texture_raw->setName(asset.getName());
+        texture_raw->setFacePaths(asset.getFacePaths());
+        s_cubemap_asset_cache.emplace(texture_raw->getInstanceID(), std::move(texture));
+        return texture_raw;
+    }
+
+    void TextureCubemap::Shutdown() {
+        s_cubemap_asset_cache.clear();
+    }
+
     Bool TextureManager::initialize(const TextureManagerCreateInfo& info) {
         DO_PROFILE_SCOPE_CATEGORY("TextureManager::initialize", "startup");
         m_descriptor_table = info.descriptor_table;
@@ -309,13 +357,13 @@ namespace dodoe {
             DO_WARN("TextureManager::stageTexture: command has no texture object");
             return nullptr;
         }
-        const String texture_path = texture->getPath();
+        const String texture_name = texture->getName();
         if (!m_resource_service) {
-            DO_ERROR("TextureManager::stageTexture: render resource service is unavailable for '{}'", texture_path);
+            DO_ERROR("TextureManager::stageTexture: render resource service is unavailable for '{}'", texture_name);
             return nullptr;
         }
         if (RenderSettings::IsBindlessActive() && !m_descriptor_table) {
-            DO_ERROR("TextureManager::stageTexture: bindless descriptor table is unavailable for '{}'", texture_path);
+            DO_ERROR("TextureManager::stageTexture: bindless descriptor table is unavailable for '{}'", texture_name);
             return nullptr;
         }
 
@@ -336,11 +384,11 @@ namespace dodoe {
             .setFormat(cmd.texture_is_hdr ? GfxFormat::RGBA32_FLOAT : GfxFormat::RGBA8_UNORM)
             .setMipLevels(Math::Max(mip_count, 1u))
             .enableAutomaticStateTracking(GfxResourceStates::ShaderResource)
-            .setDebugName(texture->getPath());
+            .setDebugName(texture->getName());
 
         auto handle = m_resource_service->createTexture(texture_desc);
         if (!handle) {
-            DO_ERROR("TextureManager::stageTexture: texture creation failed for '{}'", texture_path);
+            DO_ERROR("TextureManager::stageTexture: texture creation failed for '{}'", texture_name);
             return nullptr;
         }
 
@@ -374,7 +422,7 @@ namespace dodoe {
             const DescriptorIndex desc_idx = m_descriptor_table->createDescriptor(
                 GDrawCommandList, handle);
             if (desc_idx < 0) {
-                DO_ERROR("TextureManager::stageTexture: descriptor allocation failed for '{}'", texture_path);
+                DO_ERROR("TextureManager::stageTexture: descriptor allocation failed for '{}'", texture_name);
                 return nullptr;
             }
             DO_ASSERT(static_cast<UInt32>(desc_idx) == slot);
@@ -385,7 +433,7 @@ namespace dodoe {
         const InstanceID id = realized->getInstanceID();
         m_texture2d_cache.emplace(id, std::move(texture));
         DO_INFO("TextureManager: staged texture '{}' ({}x{}, hdr={}, slot={})",
-            texture_path,
+            texture_name,
             width, height, cmd.texture_is_hdr, slot);
         return realized;
     }

@@ -5,6 +5,7 @@
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/json.h"
 #include "runtime/resource/asset/asset_database.h"
+#include "runtime/resource/asset/types/tileset_asset.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -133,7 +134,7 @@ namespace dodoe {
         return true;
     }
 
-    Tileset* Tileset::Create(const ObjectID& id, const String& path) {
+    Tileset* Tileset::Create(const ObjectID& id) {
         if (!id.isValid()) {
             return nullptr;
         }
@@ -145,11 +146,27 @@ namespace dodoe {
 
         auto tileset = create_scope<Tileset>(id);
         Tileset* raw = tileset.get();
-        if (!path.empty() && !raw->loadFromJson(path)) {
-            DO_ERROR("Tileset: failed to load '{}' (asset_id={})", path, static_cast<UInt64>(id.asset_id));
+        s_tileset_cache.emplace(raw->getInstanceID(), std::move(tileset));
+        return raw;
+    }
+
+    Tileset* Tileset::Create(const ObjectID& id, const TilesetAsset& asset) {
+        Tileset* raw = Tileset::Create(id);
+        if (!raw) {
             return nullptr;
         }
-        s_tileset_cache.emplace(raw->getInstanceID(), std::move(tileset));
+        raw->clear();
+        raw->name = asset.getName();
+        raw->first_gid = asset.getFirstGid();
+        raw->tile_width = asset.getTileWidth();
+        raw->tile_height = asset.getTileHeight();
+        raw->columns = asset.getColumns();
+        raw->tile_count = asset.getTileCount();
+        raw->margin = asset.getMargin();
+        raw->spacing = asset.getSpacing();
+        raw->image_path = asset.getImagePath();
+        raw->texture_id = asset.getTextureId();
+        raw->tile_properties = asset.getTileProperties();
         return raw;
     }
 

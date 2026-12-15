@@ -40,10 +40,6 @@ void AssetDatabase::refresh() {
     m_progress_total.store(0, std::memory_order_relaxed);
 
     auto* am = dodoe::ResourceManager::Self().getAssetManager();
-    if (!am) {
-        m_refreshing.store(false, std::memory_order_release);
-        return;
-    }
 
     dodoe::RefreshProgressFn progress = [this](Size_t done, Size_t total) {
         m_progress_done.store(done, std::memory_order_relaxed);
@@ -64,12 +60,11 @@ void AssetDatabase::finalize() {
     if (m_refresh_future.valid()) {
         m_refresh_future.wait();
         const dodoe::AssetRefreshResult result = m_refresh_future.get();
-        if (auto* am = dodoe::ResourceManager::Self().getAssetManager()) {
-            am->applyRefreshResult(result, [this](Size_t done, Size_t total) {
-                m_progress_done.store(done, std::memory_order_relaxed);
-                m_progress_total.store(total, std::memory_order_relaxed);
-            });
-        }
+        auto* am = dodoe::ResourceManager::Self().getAssetManager();
+        am->applyRefreshResult(result, [this](Size_t done, Size_t total) {
+            m_progress_done.store(done, std::memory_order_relaxed);
+            m_progress_total.store(total, std::memory_order_relaxed);
+        });
     }
     buildFromDatabase();
     changed.fire();
@@ -79,9 +74,7 @@ void AssetDatabase::cancelAndWait() {
     if (!m_refreshing.exchange(false, std::memory_order_acq_rel)) {
         return;
     }
-    if (auto* am = dodoe::ResourceManager::Self().getAssetManager()) {
-        am->cancelRefresh();
-    }
+    dodoe::ResourceManager::Self().getAssetManager()->cancelRefresh();
     if (m_refresh_future.valid()) {
         m_refresh_future.wait();
         m_refresh_future.get();
@@ -107,7 +100,6 @@ void AssetDatabase::buildFromDatabase() {
     m_assets.clear();
 
     auto* am = dodoe::ResourceManager::Self().getAssetManager();
-    if (!am) return;
     auto* db = am->getDatabase();
     if (!db) return;
 
@@ -189,7 +181,6 @@ DynamicArray<String> AssetDatabase::types() const
 
 Size_t AssetDatabase::saveAllDirty() {
     auto* am = dodoe::ResourceManager::Self().getAssetManager();
-    if (!am) return 0;
 
     Size_t saved = 0;
     for (auto it = m_dirty.begin(); it != m_dirty.end();) {

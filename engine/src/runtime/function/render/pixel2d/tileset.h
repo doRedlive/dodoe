@@ -9,6 +9,8 @@
 
 namespace dodoe {
 
+    class TilesetAsset;
+
     using TilePropertyMap = UnorderedMap<UInt32, UnorderedMap<String, String>>;
 
     class DODOE_API Tileset : public Object {
@@ -50,7 +52,8 @@ namespace dodoe {
         [[nodiscard]] Bool loadFromJson(const String& absolute_path);
         [[nodiscard]] Bool saveToJson(const String& absolute_path) const;
 
-        [[nodiscard]] static Tileset* Create(const ObjectID& id, const String& path);
+        [[nodiscard]] static Tileset* Create(const ObjectID& id, const TilesetAsset& asset);
+        [[nodiscard]] static Tileset* Create(const ObjectID& id);
         [[nodiscard]] static Tileset* CreateTransient();
         static void Shutdown();
     };

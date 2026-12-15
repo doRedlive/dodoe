@@ -27,7 +27,6 @@ namespace dodoe {
             auto texture_ptr = [&](const FileID& file_id) {
                 PPtr<Texture2D> ptr;
                 if (file_id.isValid()) {
-                    ptr.setLegacyPath(file_id.getPath());
                     const auto it = resolved_textures.find(file_id.getPath());
                     if (it != resolved_textures.end() && it->second.isValid()) {
                         ptr.setIdentity(it->second, 0);
@@ -44,7 +43,7 @@ namespace dodoe {
         }
 
         ObjectID EnsureTextureImported(AssetManager* asset_manager, const FileID& texture_id, const FsPath& asset_dir) {
-            if (!asset_manager || !texture_id.isValid()) {
+            if (!texture_id.isValid()) {
                 return {};
             }
             const String& texture_path = texture_id.getPath();
@@ -111,9 +110,6 @@ namespace dodoe {
         }
 
         AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            return mesh;
-        }
 
         const FsPath asset_dir = asset_manager->getAssetDir();
         const FsPath materials_dir = asset_dir / "materials";

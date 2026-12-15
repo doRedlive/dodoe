@@ -13,7 +13,6 @@ namespace dodoe {
     class Skeleton;
 
     class DODOE_API Mesh : public Object {
-        String m_path{};
         String m_name{};
         DynamicArray<MeshLODData> m_lods{};
         Vector3f m_bounds_min{0.0f};
@@ -30,7 +29,6 @@ namespace dodoe {
 
         [[nodiscard]] const char* getObjectTypeName() const override { return "Mesh"; }
 
-        void setPath(const String& path) { m_path = path; }
         void setName(const String& name) { m_name = name; }
         void setLODData(const DynamicArray<MeshLODData>& lods) { m_lods = lods; }
         void setBounds(const Vector3f& bounds_min, const Vector3f& bounds_max) {
@@ -41,7 +39,6 @@ namespace dodoe {
         void setSkeleton(const PPtr<Skeleton>& skeleton) { m_skeleton = skeleton; }
         void setSkinned(bool skinned) { m_skinned = skinned; }
 
-        [[nodiscard]] const String& getPath() const { return m_path; }
         [[nodiscard]] const String& getName() const { return m_name; }
         [[nodiscard]] const DynamicArray<MeshLODData>& getLODData() const { return m_lods; }
         [[nodiscard]] const Vector3f& getBoundsMin() const { return m_bounds_min; }

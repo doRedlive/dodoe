@@ -11,9 +11,11 @@
 
 namespace dodoe {
 
+    class TextureAsset;
+    class CubemapAsset;
+
     class DODOE_API Texture : public Object {
     protected:
-        String m_path{};
         GfxTextureHandle m_gpu_handle{};
 
     public:
@@ -23,11 +25,9 @@ namespace dodoe {
 
         [[nodiscard]] virtual Int32 getWidth() const = 0;
         [[nodiscard]] virtual Int32 getHeight() const = 0;
-        [[nodiscard]] const String& getPath() const { return m_path; }
         [[nodiscard]] GfxTextureHandle getGpuHandle() const { return m_gpu_handle; }
         [[nodiscard]] virtual DescriptorIndex getDescriptorIndex() const { return -1; }
 
-        void setPath(const String& p) { m_path = p; }
         void setGpuHandle(GfxTextureHandle handle) { m_gpu_handle = std::move(handle); }
 
     protected:
@@ -53,6 +53,8 @@ namespace dodoe {
         void setDimensions(const Int32 w, const Int32 h) { m_width = w; m_height = h; }
         void setDescriptorIndex(DescriptorIndex index) { m_descriptor_index = index; }
         void setSlot(UInt32 slot) { m_slot = slot; }
+
+        [[nodiscard]] static Texture2D* Create(const ObjectID& id, const TextureAsset& asset);
     };
 
     class DODOE_API TextureCubemap : public Texture {
@@ -81,6 +83,8 @@ namespace dodoe {
             }
         }
 
+        [[nodiscard]] static TextureCubemap* Create(const ObjectID& id, const CubemapAsset& asset);
+        static void Shutdown();
         [[nodiscard]] static TextureCubemap* LoadFromFaces(const DynamicArray<String>& face_paths);
     };
 

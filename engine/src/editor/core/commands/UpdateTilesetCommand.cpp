@@ -74,7 +74,6 @@ bool UpdateTilesetCommand::execute(EditorDocumentModel& model)
 
     auto& resourceManager = dodoe::ResourceManager::Self();
     auto* assetManager = resourceManager.getAssetManager();
-    if (!assetManager) return false;
 
     dodoe::UInt32 columns = 0;
     dodoe::UInt32 rows = 0;

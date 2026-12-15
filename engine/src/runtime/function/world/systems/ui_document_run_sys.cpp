@@ -23,7 +23,10 @@ namespace dodoe {
                 return;
             }
 
-            UIDocument* resolved = ResourceManager::Self().resolveUIDocument(document.document);
+            UIDocument* resolved = document.document.get();
+            if (!resolved && document.document.getObjectID().isValid()) {
+                resolved = ResourceManager::Self().loadObject<UIDocument>(document.document.getObjectID());
+            }
             if (!resolved) {
                 return;
             }

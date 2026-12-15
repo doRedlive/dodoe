@@ -11,6 +11,7 @@
 namespace dodoe {
 
     class Texture2D;
+    class MaterialAsset;
 
     struct MaterialProperties {
         Vector4f color{1.0f, 1.0f, 1.0f, 1.0f};
@@ -33,7 +34,6 @@ namespace dodoe {
         PPtr<Texture2D> m_normal_texture{};
         PPtr<Texture2D> m_metallic_roughness_texture{};
         PPtr<Texture2D> m_emissive_texture{};
-        String m_path{};
 
     public:
         Material() = default;
@@ -50,7 +50,6 @@ namespace dodoe {
         void setNormalTexture(const PPtr<Texture2D>& texture) { m_normal_texture = texture; }
         void setMetallicRoughnessTexture(const PPtr<Texture2D>& texture) { m_metallic_roughness_texture = texture; }
         void setEmissiveTexture(const PPtr<Texture2D>& texture) { m_emissive_texture = texture; }
-        void setPath(const String& path) { m_path = path; }
 
         [[nodiscard]] const Vector4f& getColor() const { return m_color; }
         [[nodiscard]] const Vector3f& getEmissive() const { return m_emissive; }
@@ -60,12 +59,11 @@ namespace dodoe {
         [[nodiscard]] const PPtr<Texture2D>& getNormalTexture() const { return m_normal_texture; }
         [[nodiscard]] const PPtr<Texture2D>& getMetallicRoughnessTexture() const { return m_metallic_roughness_texture; }
         [[nodiscard]] const PPtr<Texture2D>& getEmissiveTexture() const { return m_emissive_texture; }
-        [[nodiscard]] const String& getPath() const { return m_path; }
 
         [[nodiscard]] Bool loadFromJson(const String& absolute_path);
         [[nodiscard]] Bool saveToJson(const String& absolute_path) const;
 
-        [[nodiscard]] static Material* Create(const ObjectID& ref, const String& path);
+        [[nodiscard]] static Material* Create(const ObjectID& id, const MaterialAsset& asset);
         static void Shutdown();
     };
 

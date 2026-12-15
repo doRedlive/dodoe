@@ -507,10 +507,7 @@ namespace dodoe {
 
         const String cache_path = String((path + ".domesh"));
         if (!LoadMeshCache(cache_path, *this)) {
-            FsPath asset_dir{};
-            if (AssetManager* asset_manager = ResourceManager::Self().getAssetManager()) {
-                asset_dir = asset_manager->getAssetDir();
-            }
+            const FsPath asset_dir = ResourceManager::Self().getAssetManager()->getAssetDir();
 
             DynamicArray<MaterialProperties> materials{};
             if (!BuildMeshImport(path, asset_dir, *this, materials)) {

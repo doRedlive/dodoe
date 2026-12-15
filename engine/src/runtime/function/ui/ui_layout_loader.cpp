@@ -30,12 +30,11 @@ namespace dodoe {
 
     Texture2D* UILayoutLoader::loadTextureAsset(const Json& reference) {
         ResourceManager& resources = ResourceManager::Self();
-        if (!resources.getAssetManager()) return nullptr;
 
         if (reference.is_object() && reference.contains("assetId") && reference["assetId"].is_string()) {
             const UUID asset_id = UUID::FromString(reference["assetId"].get<String>());
             if (asset_id.isValid()) {
-                if (Texture2D* texture = resources.loadObject<Texture2D>(asset_id, 0)) return texture;
+                if (Texture2D* texture = resources.loadObject<Texture2D>(ObjectID{asset_id, 0})) return texture;
             }
         }
 

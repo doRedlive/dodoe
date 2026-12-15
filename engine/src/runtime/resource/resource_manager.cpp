@@ -2,12 +2,8 @@
 
 #include "resource_manager.h"
 
-#include "runtime/core/context/system_context.h"
-#include "runtime/core/project/project.h"
 #include "runtime/core/utils/common.h"
 #include "runtime/resource/file/file_system.h"
-#include "runtime/resource/parser/texture_blob.h"
-#include "runtime/function/render/render_command.h"
 #include "runtime/function/render/material/material.h"
 #include "runtime/function/render/mesh_draw/mesh.h"
 #include "runtime/function/animation/animation.h"
@@ -19,10 +15,17 @@
 #include "runtime/function/world/prefab.h"
 #include "runtime/function/render/texture/texture.h"
 #include "runtime/function/ui/ui_document.h"
-#include "runtime/resource/asset/types/ui_document_asset.h"
+#include "runtime/resource/asset/importer/import_settings_io.h"
 #include "runtime/resource/asset/types/audio_clip_asset.h"
+#include "runtime/resource/asset/types/anim2d_clip_asset.h"
+#include "runtime/resource/asset/types/animator_controller_asset.h"
 #include "runtime/resource/asset/types/cubemap_asset.h"
+#include "runtime/resource/asset/types/material_asset.h"
 #include "runtime/resource/asset/types/mesh_asset.h"
+#include "runtime/resource/asset/types/prefab_asset.h"
+#include "runtime/resource/asset/types/texture_asset.h"
+#include "runtime/resource/asset/types/tileset_asset.h"
+#include "runtime/resource/asset/types/ui_document_asset.h"
 
 namespace dodoe {
 
@@ -33,7 +36,7 @@ namespace dodoe {
 
     void ResourceManager::initialize(const ResourceManagerInitInfo& info) {
         DO_PROFILE_SCOPE_CATEGORY("ResourceManager::initialize", "startup");
-        m_assetManager = AssetManager::Create({});
+        m_asset_manager = AssetManager::Create({});
         SpriteManager::Initialize();
     }
 
@@ -48,192 +51,127 @@ namespace dodoe {
         AnimatorController::Shutdown();
         Tileset::Shutdown();
         Prefab::Shutdown();
-        m_ui_documents.clear();
-        AssetManager::Destroy(m_assetManager);
+        TextureCubemap::Shutdown();
+        UIDocument::Shutdown();
+        AssetManager::Destroy(m_asset_manager);
     }
 
     Bool ResourceManager::loadAssets() {
         DO_PROFILE_SCOPE_CATEGORY("ResourceManager::loadAssets", "startup");
-        return m_assetManager->loadAssets();
+        return m_asset_manager->loadAssets();
     }
 
-    AssetHandle<TextureAsset> ResourceManager::getTexture(const String& path) {
-        AssetHandle<TextureAsset> handle = m_assetManager->getHandleByPath<TextureAsset>(path);
-        if (!handle.isValid()) {
-            String normalized = FileSystem::NormalizePath(path);
-            handle = m_assetManager->getHandleByPath<TextureAsset>(normalized);
+    Texture2D* ResourceManager::loadTexture2D(const ObjectID& id) {
+        TextureAsset* asset = m_asset_manager->loadAssetSync<TextureAsset>(id.asset_id);
+        if (!asset) {
+            DO_WARN("ResourceManager: texture asset not loadable (asset_id={})", static_cast<UInt64>(id.asset_id));
+            return nullptr;
         }
-        return handle;
+        return Texture2D::Create(id, *asset);
     }
 
-    AssetHandle<MeshAsset> ResourceManager::getMesh(const String& path) {
-        AssetHandle<MeshAsset> handle = m_assetManager->getHandleByPath<MeshAsset>(path);
-        if (!handle.isValid()) {
-            String normalized = FileSystem::NormalizePath(path);
-            handle = m_assetManager->getHandleByPath<MeshAsset>(normalized);
-        }
-        return handle;
-    }
-
-    AssetHandle<SceneAsset> ResourceManager::loadScene(const String& path) {
-        AssetHandle<SceneAsset> handle = m_assetManager->getHandleByPath<SceneAsset>(path);
-        if (!handle.isValid()) {
-            return AssetHandle<SceneAsset>();
-        }
-        (void)m_assetManager->loadAssetSync<SceneAsset>(handle.getObjectID().asset_id);
-        return handle;
-    }
-
-    UIDocument* ResourceManager::resolveUIDocument(PPtr<UIDocument>& reference) {
-        UIDocument* document = reference.get();
-        const ObjectID& object_id = reference.getObjectID();
-        if (!document && object_id.isValid()) {
-            document = loadObject<UIDocument>(object_id.asset_id, object_id.local_id);
+    Sprite* ResourceManager::loadSprite(const ObjectID& id) {
+        Asset* asset = m_asset_manager->findAsset(id.asset_id);
+        if (!asset || asset->getType() != AssetType::Texture) {
+            DO_WARN("ResourceManager: loadSprite texture asset not registered (asset_id={}, local_id={})",
+                static_cast<UInt64>(id.asset_id), id.local_id);
+            return nullptr;
         }
 
-        const String legacy_path = reference.getLegacyPath();
-        if (!document && !legacy_path.empty() && m_assetManager) {
-            const FsPath absolute_path =
-                (Project::AssetDirectory() / FsPath(legacy_path)).lexically_normal();
-            const ObjectID imported_id = m_assetManager->ensureImported(absolute_path.generic_string());
-            if (imported_id.isValid()) {
-                document = loadObject<UIDocument>(imported_id.asset_id, imported_id.local_id);
+        SpriteMeta sprite_meta{};
+        const FsPath meta_path = FileSystem::RelativeToAbsolute(asset->getSourcePath(), m_asset_manager->getAssetDir());
+        ImportSettings settings;
+        if (ImportSettingsIO::Load(meta_path, settings)) {
+            if (settings.settings.contains("pixelsPerUnit") && settings.settings["pixelsPerUnit"].is_number()) {
+                sprite_meta.ppu = settings.settings["pixelsPerUnit"].get<Float>();
+            }
+            const UInt32 wanted = id.local_id == 0u ? 1u : id.local_id;
+            for (const auto& sprite : settings.sprites) {
+                if (sprite.local_id == wanted) {
+                    sprite_meta = sprite;
+                    break;
+                }
             }
         }
-
-        if (document) {
-            reference = PPtr<UIDocument>(document);
-            if (!legacy_path.empty()) {
-                reference.setLegacyPath(legacy_path);
-            }
-        }
-        return document;
+        return SpriteManager::Create(id, sprite_meta);
     }
 
-    Texture2D* ResourceManager::loadTexture2D(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
+    Material* ResourceManager::loadMaterial(const ObjectID& id) {
+        MaterialAsset* asset = m_asset_manager->loadAssetSync<MaterialAsset>(id.asset_id);
         if (!asset) {
-            DO_WARN("ResourceManager: loadTexture2D asset not registered (asset_id={})", static_cast<UInt64>(asset_id));
+            DO_WARN("ResourceManager: material asset not loadable (asset_id={})", static_cast<UInt64>(id.asset_id));
             return nullptr;
         }
-        const String& path = asset->getSourcePath();
-        const FsPath base = m_assetManager->getAssetDir();
-        const auto absolute_path = FileSystem::RelativeToAbsolute(path, base);
-        TextureBlob data(absolute_path);
-        if (!data.isValid()) {
-            DO_ERROR("ResourceManager: Load texture {0} failed!", path);
-            return nullptr;
-        }
-
-        const Size_t bytes_per_channel = data.is_hdr ? sizeof(Float) : sizeof(UByte);
-        const Size_t data_size = static_cast<Size_t>(data.width) * static_cast<Size_t>(data.height) * 4u * bytes_per_channel;
-
-        auto texture = create_scope<Texture2D>(ObjectID{asset_id, local_id});
-        Texture2D* texture_raw = texture.get();
-        texture->setDimensions(data.width, data.height);
-        texture->setPath(path);
-
-        ResourceCommand cmd;
-        cmd.type = ResourceCommandType::CreateTexture;
-        cmd.texture_object = std::move(texture);
-        cmd.texture_is_hdr = data.is_hdr;
-        if (data.pixels && data_size > 0) {
-            cmd.resource_data.assign(static_cast<const UInt8*>(data.pixels), static_cast<const UInt8*>(data.pixels) + data_size);
-        }
-        if (auto* rs = GetRenderSystem()) {
-            rs->getCommandRecorder().recordResourceCommand(std::move(cmd));
-        }
-        return texture_raw;
+        return Material::Create(id, *asset);
     }
 
-    Sprite* ResourceManager::loadSprite(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
-        if (!asset) {
-            DO_WARN("ResourceManager: loadSprite asset not registered (asset_id={}, local_id={})",
-                static_cast<UInt64>(asset_id), local_id);
-            return nullptr;
-        }
-        return SpriteManager::Create(ObjectID{asset_id, local_id}, asset->getSourcePath());
-    }
-
-    Material* ResourceManager::loadMaterial(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
-        if (!asset) {
-            DO_WARN("ResourceManager: loadMaterial asset not registered (asset_id={})", static_cast<UInt64>(asset_id));
-            return nullptr;
-        }
-        return Material::Create(ObjectID{asset_id, local_id}, asset->getSourcePath());
-    }
-
-    Anim2DClip* ResourceManager::loadAnim2DClip(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
+    Anim2DClip* ResourceManager::loadAnim2DClip(const ObjectID& id) {
+        Anim2DClipAsset* asset = m_asset_manager->loadAssetSync<Anim2DClipAsset>(id.asset_id);
         if (!asset) {
             return nullptr;
         }
-        return Anim2DClip::Create(ObjectID{asset_id, local_id}, asset->getSourcePath());
+        return Anim2DClip::Create(id, *asset);
     }
 
-    Skeleton* ResourceManager::loadSkeleton(const UUID& asset_id, UInt32 local_id) {
-        Skeleton* skeleton = Skeleton::Create(ObjectID{asset_id, local_id});
+    Skeleton* ResourceManager::loadSkeleton(const ObjectID& id) {
+        Skeleton* skeleton = Skeleton::Create(id);
         if (!skeleton) {
             return nullptr;
         }
         if (skeleton->getNodeCount() > 0) {
             return skeleton;
         }
-        if (local_id != Skeleton::kLocalId) {
+        if (id.local_id != Skeleton::kLocalId) {
             return skeleton;
         }
-        if (!m_assetManager->loadAssetSync<MeshAsset>(asset_id)) {
-            DO_WARN("ResourceManager: skeleton asset not loadable (asset_id={})", static_cast<UInt64>(asset_id));
+        if (!m_asset_manager->loadAssetSync<MeshAsset>(id.asset_id)) {
+            DO_WARN("ResourceManager: skeleton asset not loadable (asset_id={})", static_cast<UInt64>(id.asset_id));
             return skeleton;
         }
-        return Skeleton::Create(ObjectID{asset_id, local_id});
+        return Skeleton::Create(id);
     }
 
-    AnimClip* ResourceManager::loadAnimClip(const UUID& asset_id, UInt32 local_id) {
-        AnimClip* clip = AnimClip::Create(ObjectID{asset_id, local_id});
+    AnimClip* ResourceManager::loadAnimClip(const ObjectID& id) {
+        AnimClip* clip = AnimClip::Create(id);
         if (!clip) {
             return nullptr;
         }
         if (!clip->channels.empty() || clip->duration > 0.0f) {
             return clip;
         }
-        if (!m_assetManager->loadAssetSync<MeshAsset>(asset_id)) {
-            DO_WARN("ResourceManager: anim clip asset not loadable (asset_id={})", static_cast<UInt64>(asset_id));
+        if (!m_asset_manager->loadAssetSync<MeshAsset>(id.asset_id)) {
+            DO_WARN("ResourceManager: anim clip asset not loadable (asset_id={})", static_cast<UInt64>(id.asset_id));
             return clip;
         }
-        return AnimClip::Create(ObjectID{asset_id, local_id});
+        return AnimClip::Create(id);
     }
 
-    AnimatorController* ResourceManager::loadAnimatorController(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
+    AnimatorController* ResourceManager::loadAnimatorController(const ObjectID& id) {
+        AnimatorControllerAsset* asset = m_asset_manager->loadAssetSync<AnimatorControllerAsset>(id.asset_id);
         if (!asset) {
             return nullptr;
         }
-        return AnimatorController::Create(ObjectID{asset_id, local_id}, asset->getSourcePath());
+        return AnimatorController::Create(id, *asset);
     }
 
-    Tileset* ResourceManager::loadTileset(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
+    Tileset* ResourceManager::loadTileset(const ObjectID& id) {
+        TilesetAsset* asset = m_asset_manager->loadAssetSync<TilesetAsset>(id.asset_id);
         if (!asset) {
             return nullptr;
         }
-        const FsPath source(asset->getSourcePath());
-        const FsPath absolute = source.is_absolute() ? source : m_assetManager->getAssetDir() / source;
-        return Tileset::Create(ObjectID{asset_id, local_id}, String(absolute.generic_string()));
+        return Tileset::Create(id, *asset);
     }
 
-    Mesh* ResourceManager::loadMesh(const UUID& asset_id, UInt32 local_id) {
-        MeshAsset* asset = m_assetManager->loadAssetSync<MeshAsset>(asset_id);
+    Mesh* ResourceManager::loadMesh(const ObjectID& id) {
+        MeshAsset* asset = m_asset_manager->loadAssetSync<MeshAsset>(id.asset_id);
         if (!asset) {
             return nullptr;
         }
-        return Mesh::Create(ObjectID{asset_id, local_id}, *asset);
+        return Mesh::Create(id, *asset);
     }
 
-    AudioClip* ResourceManager::loadAudioClip(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
+    AudioClip* ResourceManager::loadAudioClip(const ObjectID& id) {
+        Asset* asset = m_asset_manager->findAsset(id.asset_id);
         if (!asset || asset->getType() != AssetType::Audio) {
             return nullptr;
         }
@@ -241,43 +179,28 @@ namespace dodoe {
         return clip_asset->getClip();
     }
 
-    Prefab* ResourceManager::loadPrefab(const UUID& asset_id, UInt32 local_id) {
-        Asset* asset = m_assetManager->findAsset(asset_id);
+    Prefab* ResourceManager::loadPrefab(const ObjectID& id) {
+        PrefabAsset* asset = m_asset_manager->loadAssetSync<PrefabAsset>(id.asset_id);
         if (!asset) {
             return nullptr;
         }
-        return Prefab::Create(ObjectID{asset_id, local_id}, asset->getSourcePath());
+        return Prefab::Create(id, *asset);
     }
 
-    TextureCubemap* ResourceManager::loadCubemapTexture(const UUID& asset_id, UInt32 local_id) {
-        auto* cubemap_asset = m_assetManager->loadAssetSync<CubemapAsset>(asset_id);
-        if (!cubemap_asset) {
-            return nullptr;
-        }
-
-        auto texture = create_scope<TextureCubemap>(ObjectID{asset_id, local_id});
-        TextureCubemap* texture_raw = texture.get();
-        texture_raw->setPath(cubemap_asset->getSourcePath());
-        texture_raw->setFacePaths(cubemap_asset->getFacePaths());
-        m_cubemap_textures.emplace(texture_raw->getInstanceID(), std::move(texture));
-        return texture_raw;
-    }
-
-    UIDocument* ResourceManager::loadUIDocument(const UUID& asset_id, UInt32 local_id) {
-        if (local_id != 0) {
-            return nullptr;
-        }
-        auto* asset = m_assetManager->loadAssetSync<UIDocumentAsset>(asset_id);
+    TextureCubemap* ResourceManager::loadCubemapTexture(const ObjectID& id) {
+        CubemapAsset* asset = m_asset_manager->loadAssetSync<CubemapAsset>(id.asset_id);
         if (!asset) {
             return nullptr;
         }
+        return TextureCubemap::Create(id, *asset);
+    }
 
-        auto document = create_scope<UIDocument>(ObjectID{asset_id, local_id});
-        UIDocument* document_raw = document.get();
-        document->setName(asset->getName());
-        document->setDocument(asset->getDocument());
-        m_ui_documents.emplace(document_raw->getInstanceID(), std::move(document));
-        return document_raw;
+    UIDocument* ResourceManager::loadUIDocument(const ObjectID& id) {
+        UIDocumentAsset* asset = m_asset_manager->loadAssetSync<UIDocumentAsset>(id.asset_id);
+        if (!asset) {
+            return nullptr;
+        }
+        return UIDocument::Create(id, *asset);
     }
 
 } // dodoe

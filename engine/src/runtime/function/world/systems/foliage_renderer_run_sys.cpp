@@ -60,22 +60,12 @@ namespace dodoe {
 
         Mesh* resolved = foliage.mesh.get();
         if (!resolved && foliage.mesh.getObjectID().isValid()) {
-            const ObjectID& ref = foliage.mesh.getObjectID();
-            resolved = ResourceManager::Self().loadObject<Mesh>(ref.asset_id, ref.local_id);
-        }
-        if (!resolved && !foliage.mesh.getLegacyPath().empty()) {
-            resolved = ResourceManager::Self().loadObjectByPath<Mesh>(FileID(foliage.mesh.getLegacyPath()));
+            resolved = ResourceManager::Self().loadObject<Mesh>(foliage.mesh.getObjectID());
         }
         if (!resolved) {
             RenderCommandQueue::RemovePrimitive(id.id);
             m_submitted_objects.erase(id.id);
             return true;
-        }
-
-        const String legacy_path = foliage.mesh.getLegacyPath();
-        foliage.mesh = PPtr<Mesh>(resolved);
-        if (!legacy_path.empty()) {
-            foliage.mesh.setLegacyPath(legacy_path);
         }
 
         auto render_object = buildRenderObject(foliage);

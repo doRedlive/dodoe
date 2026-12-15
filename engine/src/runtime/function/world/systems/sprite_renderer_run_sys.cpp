@@ -66,23 +66,14 @@ namespace dodoe {
         sprite_object->setUUID(id.id);
 
         Sprite* resolved = sr.sprite.get();
+        if (!resolved && sr.sprite.getObjectID().isValid()) {
+            resolved = ResourceManager::Self().loadObject<Sprite>(sr.sprite.getObjectID());
+        }
         if (resolved && String(resolved->getObjectTypeName()) != "Sprite") {
             resolved = nullptr;
         }
-        if (!resolved && sr.sprite.getObjectID().isValid()) {
-            const ObjectID& ref = sr.sprite.getObjectID();
-            resolved = ResourceManager::Self().loadObject<Sprite>(ref.asset_id, ref.local_id);
-        }
-        if (!resolved && !sr.sprite.getLegacyPath().empty()) {
-            resolved = ResourceManager::Self().loadObjectByPath<Sprite>(FileID(sr.sprite.getLegacyPath()));
-        }
 
         if (resolved) {
-            const String legacy_path = sr.sprite.getLegacyPath();
-            sr.sprite = PPtr<Sprite>(resolved);
-            if (!legacy_path.empty()) {
-                sr.sprite.setLegacyPath(legacy_path);
-            }
             sprite_object->setSprite(PPtr<Sprite>(resolved));
             const Vector2f natural = computeSpriteNaturalSize(resolved);
             Matrix4f world = Math::Scale(transform.world_matrix, Vector3f(natural.x, natural.y, 1.0f));

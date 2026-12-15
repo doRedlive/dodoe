@@ -8,6 +8,8 @@
 
 namespace dodoe {
 
+    class UIDocumentAsset;
+
     class DODOE_API UIDocument final : public Object {
         Json m_document{};
 
@@ -19,6 +21,9 @@ namespace dodoe {
         [[nodiscard]] const char* getObjectTypeName() const override { return "UIDocument"; }
         [[nodiscard]] const Json& getDocument() const { return m_document; }
         void setDocument(const Json& document) { m_document = document; }
+
+        [[nodiscard]] static UIDocument* Create(const ObjectID& id, const UIDocumentAsset& asset);
+        static void Shutdown();
     };
 
 } // namespace dodoe

@@ -4,8 +4,7 @@
 
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/common.h"
-#include "runtime/resource/asset/asset_manager.h"
-#include "runtime/resource/resource_manager.h"
+#include "runtime/resource/asset/types/anim2d_clip_asset.h"
 
 #include <fstream>
 #include <sstream>
@@ -115,28 +114,24 @@ namespace dodoe {
         return true;
     }
 
-    Anim2DClip* Anim2DClip::Create(const ObjectID& ref, const String& path) {
-        if (!ref.isValid() || path.empty()) {
+    Anim2DClip* Anim2DClip::Create(const ObjectID& id, const Anim2DClipAsset& asset) {
+        if (!id.isValid()) {
             return nullptr;
         }
 
-        if (const InstanceID existing = Object::FindInstanceID(ref); existing != 0) {
+        if (const InstanceID existing = Object::FindInstanceID(id); existing != 0) {
             if (auto* obj = Object::FindObjectFromInstanceID(existing)) {
                 return static_cast<Anim2DClip*>(obj);
             }
         }
 
-        String absolute_path = path;
-        if (auto* asset_manager = ResourceManager::Self().getAssetManager()) {
-            if (FsPath(path).is_relative()) {
-                absolute_path = String((asset_manager->getAssetDir() / FsPath(path)).generic_string());
-            }
-        }
-
-        auto clip = create_scope<Anim2DClip>(ref);
+        auto clip = create_scope<Anim2DClip>(id);
         Anim2DClip* raw = clip.get();
-        raw->setPath(absolute_path);
-        raw->loadFromJson(absolute_path);
+        raw->setFrames(asset.getFrames());
+        raw->setEvents(asset.getEvents());
+        raw->setLoop(asset.getLoop());
+        raw->setFrameMs(asset.getFrameMs());
+        raw->setName(asset.getName());
         const InstanceID instance_id = raw->getInstanceID();
         s_anim2d_clip_cache.emplace(instance_id, std::move(clip));
         return raw;

@@ -65,9 +65,9 @@ namespace dodoe {
         FsPath project_path;
     };
 
-    class ResourceManager {
+    class DODOE_API ResourceManager {
     public:
-        static DODOE_API ResourceManager& Self();
+        static ResourceManager& Self();
 
         ResourceManager(const ResourceManager&) = delete;
         ResourceManager& operator=(const ResourceManager&) = delete;
@@ -77,19 +77,19 @@ namespace dodoe {
         void initialize(const ResourceManagerInitInfo& info);
         void shutdown();
 
-        [[nodiscard]] AssetManager* getAssetManager() const { return m_assetManager.get(); }
+        [[nodiscard]] AssetManager* getAssetManager() const { return m_asset_manager.get(); }
 
         Bool loadAssets();
-        [[nodiscard]] auto loadAssetsAsync() const { return m_assetManager->loadAssetsAsync(); }
+        [[nodiscard]] auto loadAssetsAsync() const { return m_asset_manager->loadAssetsAsync(); }
 
         template<typename T>
         [[nodiscard]] DynamicArray<AssetHandle<T>> getAssets() const {
-            return m_assetManager->getAssets<T>();
+            return m_asset_manager->getAssets<T>();
         }
 
         template<typename T>
-        [[nodiscard]] T* findLoaded(const UUID& asset_id, UInt32 local_id) const {
-            const InstanceID inst = Object::FindInstanceID(ObjectID{asset_id, local_id});
+        [[nodiscard]] T* findLoaded(const ObjectID& id) const {
+            const InstanceID inst = Object::FindInstanceID(id);
             if (inst == 0) {
                 return nullptr;
             }
@@ -101,36 +101,36 @@ namespace dodoe {
         }
 
         template<typename T>
-        [[nodiscard]] T* loadObject(const UUID& asset_id, UInt32 local_id) {
-            if (T* loaded = findLoaded<T>(asset_id, local_id)) {
+        [[nodiscard]] T* loadObject(const ObjectID& id) {
+            if (T* loaded = findLoaded<T>(id)) {
                 return loaded;
             }
             if constexpr (std::is_same_v<T, Texture2D>) {
-                return loadTexture2D(asset_id, local_id);
+                return loadTexture2D(id);
             } else if constexpr (std::is_same_v<T, Sprite>) {
-                return loadSprite(asset_id, local_id);
+                return loadSprite(id);
             } else if constexpr (std::is_same_v<T, Material>) {
-                return loadMaterial(asset_id, local_id);
+                return loadMaterial(id);
             } else if constexpr (std::is_same_v<T, Anim2DClip>) {
-                return loadAnim2DClip(asset_id, local_id);
+                return loadAnim2DClip(id);
             } else if constexpr (std::is_same_v<T, Skeleton>) {
-                return loadSkeleton(asset_id, local_id);
+                return loadSkeleton(id);
             } else if constexpr (std::is_same_v<T, AnimClip>) {
-                return loadAnimClip(asset_id, local_id);
+                return loadAnimClip(id);
             } else if constexpr (std::is_same_v<T, AnimatorController>) {
-                return loadAnimatorController(asset_id, local_id);
+                return loadAnimatorController(id);
             } else if constexpr (std::is_same_v<T, Tileset>) {
-                return loadTileset(asset_id, local_id);
+                return loadTileset(id);
             } else if constexpr (std::is_same_v<T, Mesh>) {
-                return loadMesh(asset_id, local_id);
+                return loadMesh(id);
             } else if constexpr (std::is_same_v<T, AudioClip>) {
-                return loadAudioClip(asset_id, local_id);
+                return loadAudioClip(id);
             } else if constexpr (std::is_same_v<T, Prefab>) {
-                return loadPrefab(asset_id, local_id);
+                return loadPrefab(id);
             } else if constexpr (std::is_same_v<T, TextureCubemap>) {
-                return loadCubemapTexture(asset_id, local_id);
+                return loadCubemapTexture(id);
             } else if constexpr (std::is_same_v<T, UIDocument>) {
-                return loadUIDocument(asset_id, local_id);
+                return loadUIDocument(id);
             } else {
                 static_assert(detail::always_false<T>::value, "ResourceManager::loadObject: unsupported type");
             }
@@ -143,40 +143,33 @@ namespace dodoe {
             }
             ObjectID ref;
             if constexpr (std::is_same_v<T, Sprite>) {
-                ref = m_assetManager->resolveSubObjectRef(file_id, 0);
+                ref = m_asset_manager->resolveSubObjectRef(file_id, 0);
             } else {
-                ref = m_assetManager->resolvePathToRef(file_id);
+                ref = m_asset_manager->resolvePathToRef(file_id);
             }
             if (!ref.isValid()) {
                 return nullptr;
             }
-            return loadObject<T>(ref.asset_id, ref.local_id);
+            return loadObject<T>(ref);
         }
-
-        [[nodiscard]] AssetHandle<TextureAsset> getTexture(const String& path);
-        [[nodiscard]] AssetHandle<MeshAsset> getMesh(const String& path);
-        [[nodiscard]] AssetHandle<SceneAsset> loadScene(const String& name);
-        [[nodiscard]] UIDocument* resolveUIDocument(PPtr<UIDocument>& reference);
 
     private:
         ResourceManager() = default;
-        Scope<AssetManager> m_assetManager{nullptr};
-        UnorderedMap<InstanceID, Scope<TextureCubemap>> m_cubemap_textures{};
-        UnorderedMap<InstanceID, Scope<UIDocument>> m_ui_documents{};
+        Scope<AssetManager> m_asset_manager{nullptr};
 
-        DODOE_API Texture2D* loadTexture2D(const UUID& asset_id, UInt32 local_id);
-        Sprite* loadSprite(const UUID& asset_id, UInt32 local_id);
-        Material* loadMaterial(const UUID& asset_id, UInt32 local_id);
-        Anim2DClip* loadAnim2DClip(const UUID& asset_id, UInt32 local_id);
-        Skeleton* loadSkeleton(const UUID& asset_id, UInt32 local_id);
-        AnimClip* loadAnimClip(const UUID& asset_id, UInt32 local_id);
-        AnimatorController* loadAnimatorController(const UUID& asset_id, UInt32 local_id);
-        DODOE_API Tileset* loadTileset(const UUID& asset_id, UInt32 local_id);
-        Mesh* loadMesh(const UUID& asset_id, UInt32 local_id);
-        AudioClip* loadAudioClip(const UUID& asset_id, UInt32 local_id);
-        Prefab* loadPrefab(const UUID& asset_id, UInt32 local_id);
-        TextureCubemap* loadCubemapTexture(const UUID& asset_id, UInt32 local_id);
-        UIDocument* loadUIDocument(const UUID& asset_id, UInt32 local_id);
+        Texture2D* loadTexture2D(const ObjectID& id);
+        Sprite* loadSprite(const ObjectID& id);
+        Material* loadMaterial(const ObjectID& id);
+        Anim2DClip* loadAnim2DClip(const ObjectID& id);
+        Skeleton* loadSkeleton(const ObjectID& id);
+        AnimClip* loadAnimClip(const ObjectID& id);
+        AnimatorController* loadAnimatorController(const ObjectID& id);
+        Tileset* loadTileset(const ObjectID& id);
+        Mesh* loadMesh(const ObjectID& id);
+        AudioClip* loadAudioClip(const ObjectID& id);
+        Prefab* loadPrefab(const ObjectID& id);
+        TextureCubemap* loadCubemapTexture(const ObjectID& id);
+        UIDocument* loadUIDocument(const ObjectID& id);
     };
 
     template<typename T>
@@ -184,11 +177,7 @@ namespace dodoe {
         if (!m_id.isValid()) {
             return nullptr;
         }
-        AssetManager* manager = ResourceManager::Self().getAssetManager();
-        if (!manager) {
-            return nullptr;
-        }
-        Asset* asset = manager->findAsset(m_id.asset_id);
+        Asset* asset = ResourceManager::Self().getAssetManager()->findAsset(m_id.asset_id);
         if (asset) {
             return static_cast<T*>(asset);
         }

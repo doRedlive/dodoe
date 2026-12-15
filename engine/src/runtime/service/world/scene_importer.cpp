@@ -69,28 +69,6 @@ namespace dodoe {
             }
         }
 
-        String ToAssetRelativePath(const String& path) {
-            if (path.empty()) {
-                return path;
-            }
-            const FsPath fs_path(path);
-            if (!fs_path.is_absolute()) {
-                return String(fs_path.generic_string());
-            }
-            AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-            if (!asset_manager) {
-                return String{};
-            }
-            std::error_code ec;
-            const FsPath rel = std::filesystem::relative(fs_path, asset_manager->getAssetDir(), ec);
-            const String rel_str(rel.generic_string().c_str());
-            if (ec || rel.empty() || rel_str.starts_with("..")) {
-                DO_ERROR("SceneImporter: path '{}' is outside the project Assets directory", path);
-                return String{};
-            }
-            return rel_str;
-        }
-
         void DeserializePrefabComponents(const std::vector<ComponentRes>& components, Entity entity) {
             auto& component_db = ComponentDB::self();
             for (const auto& component_res : components) {
@@ -149,10 +127,6 @@ namespace dodoe {
         DO_ASSERT(cur_scene);
 
         AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("SceneImporter::ImportModel: AssetManager unavailable");
-            return;
-        }
 
         const ObjectID ref = asset_manager->resolvePathToRef(FileID(path));
         if (!ref.isValid()) {
@@ -166,7 +140,7 @@ namespace dodoe {
             return;
         }
 
-        Mesh* mesh = ResourceManager::Self().loadObject<Mesh>(ref.asset_id, 0);
+        Mesh* mesh = ResourceManager::Self().loadObject<Mesh>(ref);
         if (!mesh) {
             DO_ERROR("SceneImporter::ImportModel: failed to load Mesh for '{}'", path);
             return;
@@ -179,7 +153,6 @@ namespace dodoe {
         if (hierarchy.empty()) {
             auto& mc = root_entity.addComponent<MeshRendererComponent>();
             mc.mesh = PPtr<Mesh>(mesh);
-            mc.mesh.setLegacyPath(ToAssetRelativePath(path));
             mc.section_index = 0;
             if (mesh->getSkeleton().isValid()) {
                 mc.skeleton = mesh->getSkeleton();
@@ -207,7 +180,6 @@ namespace dodoe {
             if (node.mesh_section_index >= 0) {
                 auto& mc = node_entity.addComponent<MeshRendererComponent>();
                 mc.mesh = PPtr<Mesh>(mesh);
-                mc.mesh.setLegacyPath(ToAssetRelativePath(path));
                 mc.section_index = node.mesh_section_index;
                 if (mesh->getSkeleton().isValid()) {
                     mc.skeleton = mesh->getSkeleton();
@@ -223,10 +195,6 @@ namespace dodoe {
         DO_ASSERT(cur_scene);
 
         AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("SceneImporter::ImportSprite: AssetManager unavailable");
-            return;
-        }
 
         const ObjectID ref = asset_manager->ensureImported(path);
         if (!ref.isValid()) {
@@ -260,14 +228,10 @@ namespace dodoe {
         Prefab* prefab = prefab_ref.get();
         if (!prefab && prefab_ref.isAssigned()) {
             const ObjectID& id = prefab_ref.getObjectID();
-            prefab = ResourceManager::Self().loadObject<Prefab>(id.asset_id, id.local_id);
+            prefab = ResourceManager::Self().loadObject<Prefab>(id);
         }
         if (!prefab) {
-            const String& legacy_path = prefab_ref.getLegacyPath();
-            if (legacy_path.empty()) {
-                return Entity::NullEntity();
-            }
-            return ImportPrefab(legacy_path);
+            return Entity::NullEntity();
         }
 
         const SceneRes& res = prefab->getSceneRes();
@@ -275,7 +239,7 @@ namespace dodoe {
             return Entity::NullEntity();
         }
 
-        const String root_name(FsPath(prefab->getPath()).stem().string().c_str());
+        const String root_name(prefab->getName());
 
         std::unordered_map<UUID, Entity> created;
         created.reserve(res.m_entities.size());
@@ -324,7 +288,6 @@ namespace dodoe {
 
             auto& inst = root.addComponent<PrefabInstanceComponent>();
             inst.prefab = PPtr<Prefab>(prefab);
-            inst.prefab.setLegacyPath(prefab_ref.getLegacyPath().empty() ? prefab->getPath() : prefab_ref.getLegacyPath());
             if (root.hasComponent<TransformComponent>()) {
                 const auto& tc = root.getComponent<TransformComponent>();
                 inst.position = tc.position;
@@ -341,45 +304,17 @@ namespace dodoe {
         Prefab* prefab = prefab_ref.get();
         if (!prefab && prefab_ref.isAssigned()) {
             const ObjectID& id = prefab_ref.getObjectID();
-            prefab = ResourceManager::Self().loadObject<Prefab>(id.asset_id, id.local_id);
+            prefab = ResourceManager::Self().loadObject<Prefab>(id);
         }
         if (prefab) {
             return &prefab->getSceneRes();
         }
 
-        const String& legacy_path = prefab_ref.getLegacyPath();
-        if (legacy_path.empty()) {
-            return nullptr;
-        }
-
-        AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            return nullptr;
-        }
-
-        FsPath prefab_fs_path(legacy_path);
-        if (prefab_fs_path.is_relative()) {
-            prefab_fs_path = asset_manager->getAssetDir() / prefab_fs_path;
-        }
-
-        const ObjectID ref = asset_manager->ensureImported(String(prefab_fs_path.generic_string()));
-        if (!ref.isValid()) {
-            return nullptr;
-        }
-
-        PrefabAsset* asset = asset_manager->loadAssetSync<PrefabAsset>(ref.asset_id);
-        if (!asset) {
-            return nullptr;
-        }
-        return &asset->getSceneRes();
+        return nullptr;
     }
 
     Entity SceneImporter::ImportPrefab(const String& path) {
         AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("SceneImporter::ImportPrefab: AssetManager unavailable");
-            return Entity::NullEntity();
-        }
 
         FsPath prefab_fs_path(path);
         if (prefab_fs_path.is_relative()) {
@@ -393,7 +328,6 @@ namespace dodoe {
         }
 
         PPtr<Prefab> prefab_ref(ref);
-        prefab_ref.setLegacyPath(ToAssetRelativePath(path));
         Entity root = InstantiatePrefab(prefab_ref);
         if (!root.valid()) {
             DO_ERROR("SceneImporter::ImportPrefab: failed to load Prefab for '{}'", path);
@@ -408,10 +342,6 @@ namespace dodoe {
         }
 
         AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("SceneImporter::ExportPrefab: AssetManager unavailable");
-            return {};
-        }
 
         const SceneRes res = root.getScene()->serializeSubtree(root);
         if (res.m_entities.empty()) {
@@ -431,7 +361,7 @@ namespace dodoe {
 
         if (PrefabAsset* existing = asset_manager->findAsset<PrefabAsset>(ref.asset_id)) {
             (void)existing->loadFromSource(absolute_path.generic_string().c_str());
-            if (Prefab* prefab_obj = ResourceManager::Self().findLoaded<Prefab>(ref.asset_id, ref.local_id)) {
+            if (Prefab* prefab_obj = ResourceManager::Self().findLoaded<Prefab>(ref)) {
                 prefab_obj->setSceneRes(existing->getSceneRes());
             }
         }

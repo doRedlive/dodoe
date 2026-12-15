@@ -64,7 +64,6 @@ bool ImportTiledMapCommand::execute(EditorDocumentModel& model)
 
     auto& resourceManager = dodoe::ResourceManager::Self();
     auto* assetManager = resourceManager.getAssetManager();
-    if (!assetManager) return false;
 
     dodoe::TiledMapAsset* tiledMap =
         assetManager->loadAssetSync<dodoe::TiledMapAsset>(m_tiledMapAssetId);

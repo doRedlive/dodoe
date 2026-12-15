@@ -5,9 +5,7 @@
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/common.h"
 #include "runtime/core/utils/json.h"
-#include "runtime/resource/asset/asset_manager.h"
-#include "runtime/resource/file/file_id.h"
-#include "runtime/resource/resource_manager.h"
+#include "runtime/resource/asset/types/material_asset.h"
 
 #include <fstream>
 #include <sstream>
@@ -92,29 +90,27 @@ namespace dodoe {
         return true;
     }
 
-    Material* Material::Create(const ObjectID& ref, const String& path) {
+    Material* Material::Create(const ObjectID& id, const MaterialAsset& asset) {
         DO_PROFILE_SCOPE_CATEGORY("Material::Create", "asset");
-        if (!ref.isValid() || path.empty()) {
-            DO_ERROR("Material::Create: invalid object reference or empty path");
+        if (!id.isValid()) {
+            DO_ERROR("Material::Create: invalid object reference");
             return nullptr;
         }
 
-        String absolute_path = path;
-        if (auto* asset_manager = ResourceManager::Self().getAssetManager()) {
-            if (FsPath(path).is_relative()) {
-                absolute_path = String((asset_manager->getAssetDir() / FsPath(path)).generic_string());
-            }
-        }
-
-        auto material = create_scope<Material>(ref);
+        auto material = create_scope<Material>(id);
         Material* raw = material.get();
-        raw->setPath(absolute_path);
-        if (!raw->loadFromJson(absolute_path)) {
-            DO_WARN("Material::Create: using defaults because '{}' could not be loaded", absolute_path);
-        }
+        raw->setColor(asset.getColor());
+        raw->setEmissive(asset.getEmissive());
+        raw->setMetallic(asset.getMetallic());
+        raw->setRoughness(asset.getRoughness());
+        raw->setBaseColorTexture(PPtr<Texture2D>(ObjectID{asset.getBaseColorTexture().getObjectID().asset_id, 0}));
+        raw->setNormalTexture(PPtr<Texture2D>(ObjectID{asset.getNormalTexture().getObjectID().asset_id, 0}));
+        raw->setMetallicRoughnessTexture(PPtr<Texture2D>(ObjectID{asset.getMetallicRoughnessTexture().getObjectID().asset_id, 0}));
+        raw->setEmissiveTexture(PPtr<Texture2D>(ObjectID{asset.getEmissiveTexture().getObjectID().asset_id, 0}));
+        raw->setName(asset.getName());
         const InstanceID instance_id = raw->getInstanceID();
         s_material_cache.emplace(instance_id, std::move(material));
-        DO_INFO("Material: created '{}'", absolute_path);
+        DO_INFO("Material: created from asset '{}'", asset.getName());
         return raw;
     }
 

@@ -4,8 +4,7 @@
 
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/common.h"
-#include "runtime/resource/asset/asset_manager.h"
-#include "runtime/resource/resource_manager.h"
+#include "runtime/resource/asset/types/animator_controller_asset.h"
 
 #include <fstream>
 #include <sstream>
@@ -229,28 +228,24 @@ namespace dodoe {
         return true;
     }
 
-    AnimatorController* AnimatorController::Create(const ObjectID& ref, const String& path) {
-        if (!ref.isValid() || path.empty()) {
+    AnimatorController* AnimatorController::Create(const ObjectID& id, const AnimatorControllerAsset& asset) {
+        if (!id.isValid()) {
             return nullptr;
         }
 
-        if (const InstanceID existing = Object::FindInstanceID(ref); existing != 0) {
+        if (const InstanceID existing = Object::FindInstanceID(id); existing != 0) {
             if (auto* obj = Object::FindObjectFromInstanceID(existing)) {
                 return static_cast<AnimatorController*>(obj);
             }
         }
 
-        String absolute_path = path;
-        if (auto* asset_manager = ResourceManager::Self().getAssetManager()) {
-            if (FsPath(path).is_relative()) {
-                absolute_path = String((asset_manager->getAssetDir() / FsPath(path)).generic_string());
-            }
-        }
-
-        auto controller = create_scope<AnimatorController>(ref);
+        auto controller = create_scope<AnimatorController>(id);
         AnimatorController* raw = controller.get();
-        raw->setPath(absolute_path);
-        raw->loadFromJson(absolute_path);
+        raw->setParameters(asset.getParameters());
+        raw->setStates(asset.getStates());
+        raw->setTransitions(asset.getTransitions());
+        raw->setDefaultState(asset.getDefaultState());
+        raw->setName(asset.getName());
         const InstanceID instance_id = raw->getInstanceID();
         s_animator_controller_cache.emplace(instance_id, std::move(controller));
         return raw;

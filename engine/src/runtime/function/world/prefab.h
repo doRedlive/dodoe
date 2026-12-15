@@ -9,9 +9,10 @@
 
 namespace dodoe {
 
+    class PrefabAsset;
+
     class DODOE_API Prefab : public Object {
         SceneRes m_scene_res{};
-        String m_path{};
 
     public:
         Prefab() = default;
@@ -22,10 +23,8 @@ namespace dodoe {
 
         [[nodiscard]] const SceneRes& getSceneRes() const { return m_scene_res; }
         void setSceneRes(const SceneRes& res) { m_scene_res = res; }
-        [[nodiscard]] const String& getPath() const { return m_path; }
-        void setPath(const String& path) { m_path = path; }
 
-        [[nodiscard]] static Prefab* Create(const ObjectID& ref, const String& path);
+        [[nodiscard]] static Prefab* Create(const ObjectID& id, const PrefabAsset& asset);
         static void Shutdown();
     };
 

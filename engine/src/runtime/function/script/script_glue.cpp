@@ -805,7 +805,7 @@ namespace dodoe {
                 }
                 if (ref.isValid()) {
                     // The script payload below supplies the tileset data, not the source format.
-                    ts = Tileset::Create(ref, {});
+                    ts = Tileset::Create(ref);
                     if (!ts) return;
                     ts->clear();
                 } else {
@@ -955,8 +955,7 @@ namespace dodoe {
 
         static void native_scene_import_model(const char* path) {
             if (!path || path[0] == '\0') return;
-            auto* asset_manager = ResourceManager::Self().getAssetManager();
-            if (asset_manager) (void)asset_manager->ensureImported(String(path));
+            (void)ResourceManager::Self().getAssetManager()->ensureImported(String(path));
             SceneImporter::ImportModel(String(path));
         }
 

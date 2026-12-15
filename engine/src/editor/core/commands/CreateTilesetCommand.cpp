@@ -53,7 +53,6 @@ bool CreateTilesetCommand::execute(EditorDocumentModel& model)
 
     auto& resourceManager = dodoe::ResourceManager::Self();
     auto* assetManager = resourceManager.getAssetManager();
-    if (!assetManager) return false;
 
     const FsPath imageAbs(m_imagePath);
     const FsPath assetDir(assetManager->getAssetDir().string());

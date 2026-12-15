@@ -11,6 +11,8 @@
 
 namespace dodoe {
 
+    class AnimatorControllerAsset;
+
     enum class AnimatorClipType : UInt8 {
         None,
         Clip2D,
@@ -80,7 +82,6 @@ namespace dodoe {
         DynamicArray<AnimatorState> m_states{};
         DynamicArray<AnimatorTransition> m_transitions{};
         Size_t m_default_state{0};
-        String m_path{};
 
     public:
         static constexpr Size_t kInvalidState = static_cast<Size_t>(-1);
@@ -103,8 +104,9 @@ namespace dodoe {
         [[nodiscard]] Size_t getDefaultState() const { return m_default_state; }
         void setDefaultState(Size_t index) { m_default_state = index; }
 
-        [[nodiscard]] const String& getPath() const { return m_path; }
-        void setPath(const String& path) { m_path = path; }
+        void setParameters(const DynamicArray<AnimatorParameter>& parameters) { m_parameters = parameters; }
+        void setStates(const DynamicArray<AnimatorState>& states) { m_states = states; }
+        void setTransitions(const DynamicArray<AnimatorTransition>& transitions) { m_transitions = transitions; }
 
         [[nodiscard]] Size_t findState(const String& name) const {
             for (Size_t i = 0; i < m_states.size(); ++i) {
@@ -158,7 +160,7 @@ namespace dodoe {
         Bool loadFromJson(const String& absolute_path);
         [[nodiscard]] Bool saveToJson(const String& absolute_path) const;
 
-        [[nodiscard]] static AnimatorController* Create(const ObjectID& ref, const String& path);
+        [[nodiscard]] static AnimatorController* Create(const ObjectID& id, const AnimatorControllerAsset& asset);
         static void Shutdown();
     };
 

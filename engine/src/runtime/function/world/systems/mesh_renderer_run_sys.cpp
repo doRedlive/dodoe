@@ -115,11 +115,7 @@ namespace dodoe {
 
         Mesh* resolved = mesh.mesh.get();
         if (!resolved && mesh.mesh.getObjectID().isValid()) {
-            const ObjectID& ref = mesh.mesh.getObjectID();
-            resolved = ResourceManager::Self().loadObject<Mesh>(ref.asset_id, ref.local_id);
-        }
-        if (!resolved && !mesh.mesh.getLegacyPath().empty()) {
-            resolved = ResourceManager::Self().loadObjectByPath<Mesh>(FileID(mesh.mesh.getLegacyPath()));
+            resolved = ResourceManager::Self().loadObject<Mesh>(mesh.mesh.getObjectID());
         }
         if (!resolved) {
             RenderCommandQueue::RemovePrimitive(id.id);
@@ -127,21 +123,8 @@ namespace dodoe {
             return true;
         }
 
-        const String legacy_path = mesh.mesh.getLegacyPath();
-        mesh.mesh = PPtr<Mesh>(resolved);
-        if (!legacy_path.empty()) {
-            mesh.mesh.setLegacyPath(legacy_path);
-        }
-
-        if (!mesh.skeleton.isValid()) {
-            if (resolved->getSkeleton().isValid()) {
-                mesh.skeleton = resolved->getSkeleton();
-            } else if (mesh.skeleton.getObjectID().isValid()) {
-                const ObjectID& skeleton_ref = mesh.skeleton.getObjectID();
-                if (Skeleton* skeleton = ResourceManager::Self().loadObject<Skeleton>(skeleton_ref.asset_id, skeleton_ref.local_id)) {
-                    mesh.skeleton = PPtr<Skeleton>(skeleton);
-                }
-            }
+        if (!mesh.skeleton.isAssigned() && resolved->getSkeleton().isAssigned()) {
+            mesh.skeleton = resolved->getSkeleton();
         }
 
         const UInt32 skinning_offset = resolved->isSkinned()
@@ -219,10 +202,7 @@ namespace dodoe {
             }
             const ObjectID& object_id = material_ptr.getObjectID();
             if (object_id.isValid()) {
-                return ResourceManager::Self().loadObject<Material>(object_id.asset_id, object_id.local_id);
-            }
-            if (!material_ptr.getLegacyPath().empty()) {
-                return ResourceManager::Self().loadObjectByPath<Material>(FileID(material_ptr.getLegacyPath()));
+                return ResourceManager::Self().loadObject<Material>(object_id);
             }
             return nullptr;
         };

@@ -428,9 +428,6 @@ bool RuntimeBackend::queryAssetThumbnail(const String& path, int size,
     }
 
     auto* assetManager = ResourceManager::Self().getAssetManager();
-    if (!assetManager) {
-        return false;
-    }
 
     const dodoe::UUID assetId(info->uuid);
     DynamicArray<UInt8> rgba;

@@ -70,26 +70,16 @@ namespace dodoe {
 
         TextureCubemap* cubemap = sky.cubemap.get();
         if (!cubemap && sky.cubemap.getObjectID().isValid()) {
-            const ObjectID& ref = sky.cubemap.getObjectID();
-            cubemap = ResourceManager::Self().loadObject<TextureCubemap>(ref.asset_id, ref.local_id);
-        }
-        if (!cubemap && !sky.cubemap.getLegacyPath().empty()) {
-            cubemap = ResourceManager::Self().loadObjectByPath<TextureCubemap>(FileID(sky.cubemap.getLegacyPath()));
+            cubemap = ResourceManager::Self().loadObject<TextureCubemap>(sky.cubemap.getObjectID());
         }
         if (!cubemap) {
             static Bool logged_no_cubemap = false;
             if (!logged_no_cubemap) {
                 logged_no_cubemap = true;
-                DO_WARN("SkyLightRunSystem: failed to load cubemap (asset_id_valid={} legacy_path='{}')",
-                    sky.cubemap.getObjectID().isValid(), sky.cubemap.getLegacyPath());
+                DO_WARN("SkyLightRunSystem: failed to load cubemap (asset_id_valid={})",
+                    sky.cubemap.getObjectID().isValid());
             }
             return false;
-        }
-
-        const String legacy_path = sky.cubemap.getLegacyPath();
-        sky.cubemap = PPtr<TextureCubemap>(cubemap);
-        if (!legacy_path.empty()) {
-            sky.cubemap.setLegacyPath(legacy_path);
         }
 
         if (cubemap->getFaceSize() == 0) {
@@ -97,7 +87,7 @@ namespace dodoe {
                 static Bool logged_load_failed = false;
                 if (!logged_load_failed) {
                     logged_load_failed = true;
-                    DO_WARN("SkyLightRunSystem: cubemap GPU load failed for '{}'", cubemap->getPath());
+                    DO_WARN("SkyLightRunSystem: cubemap GPU load failed for '{}'", cubemap->getName());
                 }
                 return false;
             }

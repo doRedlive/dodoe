@@ -106,55 +106,6 @@ namespace dodoe {
         animator.playing = true;
     }
 
-    const AnimClip* AnimatorRunSystem::resolveClipByPath(const String& path_with_clip) {
-        if (path_with_clip.empty()) {
-            return nullptr;
-        }
-        AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            return nullptr;
-        }
-
-        String file_path = path_with_clip;
-        String clip_name{};
-        const Size_t separator = file_path.find('#');
-        if (separator != String::npos) {
-            clip_name = file_path.substr(separator + 1);
-            file_path.resize(separator);
-        }
-
-        const ObjectID ref = asset_manager->resolvePathToRef(FileID(file_path));
-        if (!ref.isValid()) {
-            return nullptr;
-        }
-        MeshAsset* mesh_asset = asset_manager->loadAssetSync<MeshAsset>(ref.asset_id);
-        if (!mesh_asset) {
-            return nullptr;
-        }
-
-        const DynamicArray<MeshAnimClipData>& clips = mesh_asset->getClips();
-        if (clips.empty()) {
-            return nullptr;
-        }
-
-        Size_t clip_index = 0;
-        if (!clip_name.empty()) {
-            Bool found = false;
-            for (Size_t i = 0; i < clips.size(); ++i) {
-                if (clips[i].name == clip_name) {
-                    clip_index = i;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                return nullptr;
-            }
-        }
-
-        return ResourceManager::Self().loadObject<AnimClip>(ref.asset_id, AnimClip::kLocalIdBase + static_cast<UInt32>(clip_index));
-    }
-
     void AnimatorRunSystem::evaluateTransitions(AnimatorComponent& animator,
                                              const AnimatorController& controller,
                                              const Float total_ms) {
@@ -228,23 +179,18 @@ namespace dodoe {
 
             animator.pending_events.clear();
 
-            if (!animator.controller.get() && animator.controller.getObjectID().isValid()) {
-                const ObjectID& ref = animator.controller.getObjectID();
-                if (AnimatorController* resolved =
-                        ResourceManager::Self().loadObject<AnimatorController>(ref.asset_id, ref.local_id)) {
-                    animator.controller = PPtr<AnimatorController>(resolved);
-                }
+            auto* controller = animator.controller.get();
+            if (!controller && animator.controller.getObjectID().isValid()) {
+                controller = ResourceManager::Self().loadObject<AnimatorController>(animator.controller.getObjectID());
             }
-
-            if (animator.play_on_awake && !animator.playing && !animator.auto_played && animator.controller) {
+            if (animator.play_on_awake && !animator.playing && !animator.auto_played && controller) {
                 animator.playing = true;
                 animator.auto_played = true;
             }
 
-            if (!animator.playing || !animator.controller) {
+            if (!animator.playing || !controller) {
                 continue;
             }
-            auto* controller = animator.controller.get();
             if (animator.cur_state >= controller->getStateCount()) {
                 continue;
             }
@@ -254,6 +200,9 @@ namespace dodoe {
 
             if (clip_ref.type == AnimatorClipType::Clip2D) {
                 const Anim2DClip* clip = clip_ref.clip_2d.get();
+                if (!clip && clip_ref.clip_2d.getObjectID().isValid()) {
+                    clip = ResourceManager::Self().loadObject<Anim2DClip>(clip_ref.clip_2d.getObjectID());
+                }
                 const DynamicArray<AnimFrame2D>& frames = clip ? clip->getFrames() : k_empty_frames;
                 if (!clip || frames.empty()) {
                     continue;
@@ -301,19 +250,17 @@ namespace dodoe {
                     auto* tex = frame.texture.get();
                     if (tex) {
                         auto& sprite_renderer = reg.get<SpriteRendererComponent>(entity);
-                        sprite_renderer.sprite = PPtr<Sprite>(ResourceManager::Self().loadObjectByPath<Sprite>(FileID(tex->getPath())));
+                        const ObjectID texture_id = tex->getID();
+                        sprite_renderer.sprite = PPtr<Sprite>(
+                            ResourceManager::Self().loadObject<Sprite>(ObjectID{texture_id.asset_id, 0}));
                         animator.applied_frame_id = animator.cur_frame_id;
                     }
                 }
             }
             else if (clip_ref.type == AnimatorClipType::Clip3D) {
                 const AnimClip* clip = clip_ref.clip_3d.get();
-                if (!clip && clip_ref.clip_3d.isAssigned()) {
-                    const ObjectID& clip_id = clip_ref.clip_3d.getObjectID();
-                    clip = ResourceManager::Self().loadObject<AnimClip>(clip_id.asset_id, clip_id.local_id);
-                }
-                if (!clip && !clip_ref.clip_3d.getLegacyPath().empty()) {
-                    clip = resolveClipByPath(clip_ref.clip_3d.getLegacyPath());
+                if (!clip && clip_ref.clip_3d.getObjectID().isValid()) {
+                    clip = ResourceManager::Self().loadObject<AnimClip>(clip_ref.clip_3d.getObjectID());
                 }
                 if (!clip || !entity.hasComponent<MeshRendererComponent>()) {
                     continue;

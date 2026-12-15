@@ -8,6 +8,7 @@
 #include "runtime/function/render/pixel2d/sprite.h"
 #include "runtime/resource/resource_manager.h"
 #include "runtime/resource/file/file_id.h"
+#include "runtime/resource/file/file_system.h"
 
 namespace dodoe::py_bindings {
 namespace {
@@ -32,7 +33,11 @@ void RegisterResource(py::module_& m) {
 
     py::module_ rm = m.def_submodule("resource_manager");
     auto load_texture_fn = [](const String& path) -> TextureRes {
-        auto handle = ResourceManager::Self().getTexture(path);
+        auto* asset_manager = ResourceManager::Self().getAssetManager();
+        auto handle = asset_manager->getHandleByPath<TextureAsset>(path);
+        if (!handle.isValid()) {
+            handle = asset_manager->getHandleByPath<TextureAsset>(FileSystem::NormalizePath(path));
+        }
         TextureRes res;
         if (handle.isValid()) {
             res.id = static_cast<InstanceID>(static_cast<UInt64>(handle.getObjectID().asset_id));

@@ -36,7 +36,6 @@ namespace dodoe {
                                         const AnimatorController& controller,
                                         Float total_ms);
         static void applyPlayRequest(AnimatorComponent& animator, const String& state_name);
-        [[nodiscard]] static const AnimClip* resolveClipByPath(const String& path_with_clip);
     };
 
 } // dodoe

@@ -97,7 +97,6 @@ namespace dodoe {
 
         auto mesh = create_scope<Mesh>(ref);
         Mesh* raw = mesh.get();
-        raw->setPath(asset.getSourcePath());
         raw->setName(mesh_name);
         DynamicArray<MeshLODData> lods{};
         lods.push_back(std::move(lod));

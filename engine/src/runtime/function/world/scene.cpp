@@ -113,7 +113,13 @@ namespace dodoe {
                     component_json.is_object() && component_json.contains("layout_path") &&
                     component_json["layout_path"].is_string() && !component_json.contains("document")) {
                     Json document_ref = Json::object();
-                    document_ref["legacy_path"] = component_json["layout_path"];
+                    const FsPath layout_path = Project::AssetDirectory()
+                        / FsPath(component_json["layout_path"].get<String>());
+                    const ObjectID imported = ResourceManager::Self().getAssetManager()->ensureImported(
+                        String(layout_path.lexically_normal().generic_string()));
+                    if (imported.isValid()) {
+                        document_ref["asset_id"] = static_cast<UInt64>(imported.asset_id);
+                    }
                     component_json["document"] = std::move(document_ref);
                 }
 
@@ -419,10 +425,6 @@ namespace dodoe {
         }
 
         auto* asset_manager = ResourceManager::Self().getAssetManager();
-        if (!asset_manager) {
-            DO_ERROR("Cannot save scene '{}' because AssetManager is not initialized.", m_name);
-            return;
-        }
 
         const String asset_url((FsPath("Scenes") / (m_name + ".doscn")).generic_string().c_str());
         (void)asset_manager->saveAssetFile(serialize(), asset_url);

@@ -71,11 +71,10 @@ namespace dodoe {
             const auto retry = m_resource_retry_after.find(object_id.asset_id);
             if (!tm.dirty && retry != m_resource_retry_after.end() && now < retry->second) continue;
             auto* tileset = ref.get();
-            if (tileset && String(tileset->getObjectTypeName()) != "Tileset") tileset = nullptr;
             if (!tileset && object_id.isValid()) {
-                tileset = ResourceManager::Self().loadObject<Tileset>(object_id.asset_id, object_id.local_id);
-                if (tileset) ref = PPtr<Tileset>(tileset);
+                tileset = ResourceManager::Self().loadObject<Tileset>(object_id);
             }
+            if (tileset && String(tileset->getObjectTypeName()) != "Tileset") tileset = nullptr;
             if (!tileset) {
                 m_resource_retry_after[object_id.asset_id] = now + std::chrono::seconds(1);
                 continue;
