@@ -14,6 +14,7 @@
 #include "_generated\reflection\circle_renderer_component.reflection.gen.h"
 #include "_generated\reflection\collider2d_component.reflection.gen.h"
 #include "_generated\reflection\component_res.reflection.gen.h"
+#include "_generated\reflection\decal_renderer_component.reflection.gen.h"
 #include "_generated\reflection\entity_res.reflection.gen.h"
 #include "_generated\reflection\foliage_renderer_component.reflection.gen.h"
 #include "_generated\reflection\hierarchy_component.reflection.gen.h"
@@ -56,6 +57,7 @@ inline void RegisterAllReflection() {
     RegisterAllCircleRendererComponentReflection();
     RegisterAllCollider2dComponentReflection();
     RegisterAllComponentResReflection();
+    RegisterAllDecalRendererComponentReflection();
     RegisterAllEntityResReflection();
     RegisterAllFoliageRendererComponentReflection();
     RegisterAllHierarchyComponentReflection();

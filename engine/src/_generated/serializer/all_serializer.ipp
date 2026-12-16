@@ -627,6 +627,46 @@ ComponentRes& Serializer::read(const Json& json_context, ComponentRes& instance)
     return instance;
 }
 template<>
+Json Serializer::write(const DecalRendererComponent& instance) {
+    Json j = Json::object();
+    j["texture"] = Serializer::write(instance.texture);
+    j["tint"] = Serializer::write(instance.tint);
+    j["opacity"] = Serializer::write(instance.opacity);
+    j["projection_depth"] = Serializer::write(instance.projection_depth);
+    j["normal_fade"] = Serializer::write(instance.normal_fade);
+    j["edge_fade"] = Serializer::write(instance.edge_fade);
+    j["enabled"] = Serializer::write(instance.enabled);
+    return j;
+}
+
+template<>
+DecalRendererComponent& Serializer::read(const Json& json_context, DecalRendererComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("texture")) {
+            Serializer::read(json_context.at("texture"), instance.texture);
+        }
+        if (json_context.contains("tint")) {
+            Serializer::read(json_context.at("tint"), instance.tint);
+        }
+        if (json_context.contains("opacity")) {
+            Serializer::read(json_context.at("opacity"), instance.opacity);
+        }
+        if (json_context.contains("projection_depth")) {
+            Serializer::read(json_context.at("projection_depth"), instance.projection_depth);
+        }
+        if (json_context.contains("normal_fade")) {
+            Serializer::read(json_context.at("normal_fade"), instance.normal_fade);
+        }
+        if (json_context.contains("edge_fade")) {
+            Serializer::read(json_context.at("edge_fade"), instance.edge_fade);
+        }
+        if (json_context.contains("enabled")) {
+            Serializer::read(json_context.at("enabled"), instance.enabled);
+        }
+    }
+    return instance;
+}
+template<>
 Json Serializer::write(const EntityRes& instance) {
     Json j = Json::object();
     j["m_uuid"] = Serializer::write(instance.m_uuid);

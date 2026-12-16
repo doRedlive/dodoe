@@ -16,6 +16,7 @@
 #include "_generated\serializer\circle_renderer_component.serializer.gen.h"
 #include "_generated\serializer\collider2d_component.serializer.gen.h"
 #include "_generated\serializer\component_res.serializer.gen.h"
+#include "_generated\serializer\decal_renderer_component.serializer.gen.h"
 #include "_generated\serializer\entity_res.serializer.gen.h"
 #include "_generated\serializer\foliage_renderer_component.serializer.gen.h"
 #include "_generated\serializer\hierarchy_component.serializer.gen.h"
