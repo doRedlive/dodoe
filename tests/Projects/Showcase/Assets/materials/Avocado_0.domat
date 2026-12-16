@@ -1,7 +1,6 @@
 {
     "base_color_texture": {
         "asset_id": 3997684031948769740,
-        "legacy_path": "Models/Avocado/Avocado_baseColor.png",
         "sub_object_id": 0
     },
     "color": [
@@ -26,7 +25,6 @@
     },
     "normal_texture": {
         "asset_id": 14564663704849867486,
-        "legacy_path": "Models/Avocado/Avocado_normal.png",
         "sub_object_id": 0
     },
     "roughness": 1.0

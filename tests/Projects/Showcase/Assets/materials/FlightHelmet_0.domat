@@ -1,7 +1,6 @@
 {
     "base_color_texture": {
         "asset_id": 7569577038076110404,
-        "legacy_path": "ReferenceLab/models/FlightHelmet/FlightHelmet_Materials_RubberWoodMat_BaseColor.png",
         "sub_object_id": 0
     },
     "color": [
@@ -26,7 +25,6 @@
     },
     "normal_texture": {
         "asset_id": 9881016727239520081,
-        "legacy_path": "ReferenceLab/models/FlightHelmet/FlightHelmet_Materials_RubberWoodMat_Normal.png",
         "sub_object_id": 0
     },
     "roughness": 1.0

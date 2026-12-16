@@ -1,7 +1,6 @@
 {
     "base_color_texture": {
         "asset_id": 3019498240075580013,
-        "legacy_path": "Models/Suzanne/Suzanne_BaseColor.png",
         "sub_object_id": 0
     },
     "color": [

@@ -1,7 +1,6 @@
 {
     "base_color_texture": {
         "asset_id": 10098511748624131051,
-        "legacy_path": "Models/CesiumMilkTruck/CesiumMilkTruck.jpg",
         "sub_object_id": 0
     },
     "color": [
