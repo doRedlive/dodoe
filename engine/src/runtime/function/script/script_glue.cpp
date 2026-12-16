@@ -1672,6 +1672,20 @@ X(native_AnimationDriveModeComponent_enabled_get, bool, (uint64_t e), e) \
     X(native_PolygonCollider2DComponent_restitution_set, void, (uint64_t e, float v), e, v) \
     X(native_PolygonCollider2DComponent_restitution_threshold_get, float, (uint64_t e), e) \
     X(native_PolygonCollider2DComponent_restitution_threshold_set, void, (uint64_t e, float v), e, v) \
+    X(native_DecalRendererComponent_texture_get, int, (uint64_t e), e) \
+    X(native_DecalRendererComponent_texture_set, void, (uint64_t e, int v), e, v) \
+    X(native_DecalRendererComponent_tint_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
+    X(native_DecalRendererComponent_tint_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
+    X(native_DecalRendererComponent_opacity_get, float, (uint64_t e), e) \
+    X(native_DecalRendererComponent_opacity_set, void, (uint64_t e, float v), e, v) \
+    X(native_DecalRendererComponent_projection_depth_get, float, (uint64_t e), e) \
+    X(native_DecalRendererComponent_projection_depth_set, void, (uint64_t e, float v), e, v) \
+    X(native_DecalRendererComponent_normal_fade_get, float, (uint64_t e), e) \
+    X(native_DecalRendererComponent_normal_fade_set, void, (uint64_t e, float v), e, v) \
+    X(native_DecalRendererComponent_edge_fade_get, float, (uint64_t e), e) \
+    X(native_DecalRendererComponent_edge_fade_set, void, (uint64_t e, float v), e, v) \
+    X(native_DecalRendererComponent_enabled_get, bool, (uint64_t e), e) \
+    X(native_DecalRendererComponent_enabled_set, void, (uint64_t e, bool v), e, v) \
     X(native_FoliageRendererInstance_position_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
     X(native_FoliageRendererInstance_position_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
     X(native_FoliageRendererInstance_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \

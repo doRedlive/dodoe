@@ -695,6 +695,76 @@ static void native_PolygonCollider2DComponent_restitution_threshold_set(uint64_t
     if (auto* c = TryGetComponent<PolygonCollider2DComponent>(uuid)) c->restitution_threshold = v; else if (TryBufferComponentWrite([uuid, v] { native_PolygonCollider2DComponent_restitution_threshold_set(uuid, v); })) {}
 }
 
+static int native_DecalRendererComponent_texture_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { if (auto* obj = c->texture.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_DecalRendererComponent_texture_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) {
+    if (v == 0) {
+        c->texture = {};
+        c->dirty = true;
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->texture = PPtr<Texture2D>(static_cast<Texture2D*>(obj));
+        c->dirty = true;
+        return;
+    }
+    DO_ERROR("DecalRendererComponent.texture: invalid object instance id {}", v);
+    c->texture = {};
+        c->dirty = true;
+} else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_texture_set(uuid, v); })) {}
+}
+
+static void native_DecalRendererComponent_tint_get(uint64_t uuid, float* x, float* y, float* z, float* w) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (w) *w = 0; if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { auto v = c->tint; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; if (w) *w = v.w; }
+}
+
+static void native_DecalRendererComponent_tint_set(uint64_t uuid, float x, float y, float z, float w) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->tint = {x, y, z, w}; else if (TryBufferComponentWrite([uuid, x, y, z, w] { native_DecalRendererComponent_tint_set(uuid, x, y, z, w); })) {}
+}
+
+static float native_DecalRendererComponent_opacity_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) return c->opacity; return {};
+}
+
+static void native_DecalRendererComponent_opacity_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->opacity = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_opacity_set(uuid, v); })) {}
+}
+
+static float native_DecalRendererComponent_projection_depth_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) return c->projection_depth; return {};
+}
+
+static void native_DecalRendererComponent_projection_depth_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->projection_depth = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_projection_depth_set(uuid, v); })) {}
+}
+
+static float native_DecalRendererComponent_normal_fade_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) return c->normal_fade; return {};
+}
+
+static void native_DecalRendererComponent_normal_fade_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->normal_fade = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_normal_fade_set(uuid, v); })) {}
+}
+
+static float native_DecalRendererComponent_edge_fade_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) return c->edge_fade; return {};
+}
+
+static void native_DecalRendererComponent_edge_fade_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->edge_fade = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_edge_fade_set(uuid, v); })) {}
+}
+
+static bool native_DecalRendererComponent_enabled_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) return c->enabled; return {};
+}
+
+static void native_DecalRendererComponent_enabled_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_enabled_set(uuid, v); })) {}
+}
+
 static void native_FoliageRendererInstance_position_get(uint64_t uuid, float* x, float* y, float* z) {
     if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) { auto v = c->position; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
 }

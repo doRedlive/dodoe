@@ -1114,6 +1114,98 @@ public sealed class PolygonCollider2DComponent : NativeComponent
     }
 
 }
+public sealed class DecalRendererComponent : NativeComponent
+{
+    static DecalRendererComponent()
+    {
+        NativeProxyFactory.Register<DecalRendererComponent>(e => new DecalRendererComponent { Entity = e });
+    }
+
+    public Texture2D Texture
+    {
+        get
+        {
+            return Object.FindObjectFromInstanceID<Texture2D>(NativeCalls.DecalRendererComponent_Texture_Get(Entity.ID))!;
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_Texture_Set(Entity.ID, value?.InstanceID ?? 0);
+        }
+    }
+
+    public Vector4f Tint
+    {
+        get
+        {
+            return NativeCalls.DecalRendererComponent_Tint_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_Tint_Set(Entity.ID, ref value);
+        }
+    }
+
+    public float Opacity
+    {
+        get
+        {
+            return NativeCalls.DecalRendererComponent_Opacity_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_Opacity_Set(Entity.ID, value);
+        }
+    }
+
+    public float ProjectionDepth
+    {
+        get
+        {
+            return NativeCalls.DecalRendererComponent_ProjectionDepth_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_ProjectionDepth_Set(Entity.ID, value);
+        }
+    }
+
+    public float NormalFade
+    {
+        get
+        {
+            return NativeCalls.DecalRendererComponent_NormalFade_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_NormalFade_Set(Entity.ID, value);
+        }
+    }
+
+    public float EdgeFade
+    {
+        get
+        {
+            return NativeCalls.DecalRendererComponent_EdgeFade_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_EdgeFade_Set(Entity.ID, value);
+        }
+    }
+
+    public bool Enabled
+    {
+        get
+        {
+            return NativeCalls.DecalRendererComponent_Enabled_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.DecalRendererComponent_Enabled_Set(Entity.ID, value);
+        }
+    }
+
+}
 public sealed class FoliageRendererInstance : NativeComponent
 {
     static FoliageRendererInstance()

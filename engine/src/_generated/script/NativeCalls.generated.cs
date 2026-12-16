@@ -845,6 +845,76 @@ internal static unsafe partial class NativeCalls
         b->native_PolygonCollider2DComponent_restitution_threshold_set(entityId, v);
     }
 
+    internal static int DecalRendererComponent_Texture_Get(ulong entityId)
+    {
+        return b->native_DecalRendererComponent_texture_get(entityId);
+    }
+
+    internal static void DecalRendererComponent_Texture_Set(ulong entityId, int v)
+    {
+        b->native_DecalRendererComponent_texture_set(entityId, v);
+    }
+
+    internal static Vector4f DecalRendererComponent_Tint_Get(ulong entityId)
+    {
+        float x, y, z, w; b->native_DecalRendererComponent_tint_get(entityId, &x, &y, &z, &w); return new Vector4f(x, y, z, w);
+    }
+
+    internal static void DecalRendererComponent_Tint_Set(ulong entityId, ref Vector4f v)
+    {
+        b->native_DecalRendererComponent_tint_set(entityId, v.x, v.y, v.z, v.w);
+    }
+
+    internal static float DecalRendererComponent_Opacity_Get(ulong entityId)
+    {
+        return b->native_DecalRendererComponent_opacity_get(entityId);
+    }
+
+    internal static void DecalRendererComponent_Opacity_Set(ulong entityId, float v)
+    {
+        b->native_DecalRendererComponent_opacity_set(entityId, v);
+    }
+
+    internal static float DecalRendererComponent_ProjectionDepth_Get(ulong entityId)
+    {
+        return b->native_DecalRendererComponent_projection_depth_get(entityId);
+    }
+
+    internal static void DecalRendererComponent_ProjectionDepth_Set(ulong entityId, float v)
+    {
+        b->native_DecalRendererComponent_projection_depth_set(entityId, v);
+    }
+
+    internal static float DecalRendererComponent_NormalFade_Get(ulong entityId)
+    {
+        return b->native_DecalRendererComponent_normal_fade_get(entityId);
+    }
+
+    internal static void DecalRendererComponent_NormalFade_Set(ulong entityId, float v)
+    {
+        b->native_DecalRendererComponent_normal_fade_set(entityId, v);
+    }
+
+    internal static float DecalRendererComponent_EdgeFade_Get(ulong entityId)
+    {
+        return b->native_DecalRendererComponent_edge_fade_get(entityId);
+    }
+
+    internal static void DecalRendererComponent_EdgeFade_Set(ulong entityId, float v)
+    {
+        b->native_DecalRendererComponent_edge_fade_set(entityId, v);
+    }
+
+    internal static bool DecalRendererComponent_Enabled_Get(ulong entityId)
+    {
+        return b->native_DecalRendererComponent_enabled_get(entityId);
+    }
+
+    internal static void DecalRendererComponent_Enabled_Set(ulong entityId, bool v)
+    {
+        b->native_DecalRendererComponent_enabled_set(entityId, v);
+    }
+
     internal static Vector3f FoliageRendererInstance_Position_Get(ulong entityId)
     {
         float x, y, z; b->native_FoliageRendererInstance_position_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
