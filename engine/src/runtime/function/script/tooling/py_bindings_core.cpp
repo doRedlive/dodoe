@@ -6,12 +6,18 @@
 
 #include "runtime/core/application.h"
 #include "runtime/core/context/system_context.h"
+#include "runtime/core/math/math.h"
+#include "runtime/core/utils/uuid.h"
+#include "runtime/function/physics/physics_system.h"
 #include "runtime/function/time/time_system.h"
 #include "runtime/function/input/input.h"
 #include "runtime/function/input/input_serialization.h"
 #include "runtime/function/input/key_code.h"
 #include "runtime/function/input/mouse_code.h"
 
+#include <cmath>
+#include <memory>
+#include <pybind11/gil.h>
 #include <pybind11/operators.h>
 
 namespace dodoe::py_bindings {
@@ -33,6 +39,32 @@ namespace {
         .def(py::self * S()) \
         .def(S() * py::self) \
         .def(py::self / S()) \
+        .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y)); }) \
+        .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y; }) \
+        .def_property_readonly("length_squared", [](const T& v) { \
+            return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y; \
+        }) \
+        .def_property_readonly("length", [](const T& v) { \
+            return std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y); \
+        }) \
+        .def("normalized", [](const T& v) { \
+            const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y); \
+            if (len <= 1e-8) return T{}; \
+            return T(static_cast<S>(v.x / len), static_cast<S>(v.y / len)); \
+        }) \
+        .def("normalize", [](T& v) { \
+            const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y); \
+            if (len <= 1e-8) { v.x = static_cast<S>(0); v.y = static_cast<S>(0); return; } \
+            v.x = static_cast<S>(v.x / len); v.y = static_cast<S>(v.y / len); \
+        }) \
+        .def_static("dot", [](const T& a, const T& b) { \
+            return static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y; \
+        }) \
+        .def_static("distance", [](const T& a, const T& b) { \
+            const double dx = static_cast<double>(a.x) - b.x; \
+            const double dy = static_cast<double>(a.y) - b.y; \
+            return std::sqrt(dx * dx + dy * dy); \
+        }) \
         .def("__repr__", [](const T& v) { \
             return #T "(" + std::to_string(v.x) + ", " + std::to_string(v.y) + ")"; \
         })
@@ -50,6 +82,33 @@ namespace {
         .def(py::self * S()) \
         .def(S() * py::self) \
         .def(py::self / S()) \
+        .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y), static_cast<S>(-v.z)); }) \
+        .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }) \
+        .def_property_readonly("length_squared", [](const T& v) { \
+            return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z; \
+        }) \
+        .def_property_readonly("length", [](const T& v) { \
+            return std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z); \
+        }) \
+        .def("normalized", [](const T& v) { \
+            const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z); \
+            if (len <= 1e-8) return T{}; \
+            return T(static_cast<S>(v.x / len), static_cast<S>(v.y / len), static_cast<S>(v.z / len)); \
+        }) \
+        .def("normalize", [](T& v) { \
+            const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z); \
+            if (len <= 1e-8) { v.x = static_cast<S>(0); v.y = static_cast<S>(0); v.z = static_cast<S>(0); return; } \
+            v.x = static_cast<S>(v.x / len); v.y = static_cast<S>(v.y / len); v.z = static_cast<S>(v.z / len); \
+        }) \
+        .def_static("dot", [](const T& a, const T& b) { \
+            return static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y + static_cast<double>(a.z) * b.z; \
+        }) \
+        .def_static("distance", [](const T& a, const T& b) { \
+            const double dx = static_cast<double>(a.x) - b.x; \
+            const double dy = static_cast<double>(a.y) - b.y; \
+            const double dz = static_cast<double>(a.z) - b.z; \
+            return std::sqrt(dx * dx + dy * dy + dz * dz); \
+        }) \
         .def("__repr__", [](const T& v) { \
             return #T "(" + std::to_string(v.x) + ", " + std::to_string(v.y) + ", " + std::to_string(v.z) + ")"; \
         })
@@ -68,6 +127,34 @@ namespace {
         .def(py::self * S()) \
         .def(S() * py::self) \
         .def(py::self / S()) \
+        .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y), static_cast<S>(-v.z), static_cast<S>(-v.w)); }) \
+        .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w; }) \
+        .def_property_readonly("length_squared", [](const T& v) { \
+            return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w; \
+        }) \
+        .def_property_readonly("length", [](const T& v) { \
+            return std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w); \
+        }) \
+        .def("normalized", [](const T& v) { \
+            const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w); \
+            if (len <= 1e-8) return T{}; \
+            return T(static_cast<S>(v.x / len), static_cast<S>(v.y / len), static_cast<S>(v.z / len), static_cast<S>(v.w / len)); \
+        }) \
+        .def("normalize", [](T& v) { \
+            const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w); \
+            if (len <= 1e-8) { v.x = static_cast<S>(0); v.y = static_cast<S>(0); v.z = static_cast<S>(0); v.w = static_cast<S>(0); return; } \
+            v.x = static_cast<S>(v.x / len); v.y = static_cast<S>(v.y / len); v.z = static_cast<S>(v.z / len); v.w = static_cast<S>(v.w / len); \
+        }) \
+        .def_static("dot", [](const T& a, const T& b) { \
+            return static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y + static_cast<double>(a.z) * b.z + static_cast<double>(a.w) * b.w; \
+        }) \
+        .def_static("distance", [](const T& a, const T& b) { \
+            const double dx = static_cast<double>(a.x) - b.x; \
+            const double dy = static_cast<double>(a.y) - b.y; \
+            const double dz = static_cast<double>(a.z) - b.z; \
+            const double dw = static_cast<double>(a.w) - b.w; \
+            return std::sqrt(dx * dx + dy * dy + dz * dz + dw * dw); \
+        }) \
         .def("__repr__", [](const T& v) { \
             return #T "(" + std::to_string(v.x) + ", " + std::to_string(v.y) + ", " \
                 + std::to_string(v.z) + ", " + std::to_string(v.w) + ")"; \
@@ -84,12 +171,98 @@ namespace {
         if (ts) ts->METHOD(v); \
     })
 
-} // anonymous namespace
+}
+
+    struct PyInputSubscriptionSlot {
+        py::function callback;
+    };
+
+    static std::mutex s_inputSubscriptionMutex{};
+    static std::unordered_map<InputSubscriptionId, std::shared_ptr<PyInputSubscriptionSlot>> s_inputSubscriptions{};
+
+    static InputSubscriptionId StoreInputSubscription(InputSubscriptionId id, std::shared_ptr<PyInputSubscriptionSlot> slot) {
+        if (id == 0) return 0;
+        std::lock_guard<std::mutex> lock(s_inputSubscriptionMutex);
+        s_inputSubscriptions[id] = std::move(slot);
+        return id;
+    }
+
+    static InputSubscriptionId SubscribeInputByName(const String& actionName, InputActionPhase phase, py::function callback) {
+        auto slot = std::make_shared<PyInputSubscriptionSlot>();
+        slot->callback = std::move(callback);
+        const InputSubscriptionId id = Input::Subscribe(
+            StringView(actionName.data(), actionName.size()), phase,
+            [slot](const InputActionEvent& event) {
+                py::gil_scoped_acquire acquire;
+                if (!slot || !slot->callback) return;
+                try {
+                    slot->callback(event);
+                } catch (const std::exception& error) {
+                    LOG_ERROR("Python input subscription failed: {}", error.what());
+                }
+            });
+        return StoreInputSubscription(id, std::move(slot));
+    }
+
+    static InputSubscriptionId SubscribeInputById(InputActionId actionId, InputActionPhase phase, py::function callback) {
+        auto slot = std::make_shared<PyInputSubscriptionSlot>();
+        slot->callback = std::move(callback);
+        const InputSubscriptionId id = Input::Subscribe(
+            actionId, phase,
+            [slot](const InputActionEvent& event) {
+                py::gil_scoped_acquire acquire;
+                if (!slot || !slot->callback) return;
+                try {
+                    slot->callback(event);
+                } catch (const std::exception& error) {
+                    LOG_ERROR("Python input subscription failed: {}", error.what());
+                }
+            });
+        return StoreInputSubscription(id, std::move(slot));
+    }
+
+    static void UnsubscribeInput(InputSubscriptionId id) {
+        Input::Unsubscribe(id);
+        std::lock_guard<std::mutex> lock(s_inputSubscriptionMutex);
+        s_inputSubscriptions.erase(id);
+    }
+
+    void Shutdown() {
+        py::gil_scoped_acquire acquire;
+        ShutdownUI();
+        std::lock_guard<std::mutex> lock(s_inputSubscriptionMutex);
+        for (const auto& [id, slot] : s_inputSubscriptions) {
+            Input::Unsubscribe(id);
+        }
+        s_inputSubscriptions.clear();
+    }
+
+    static Quaternion EulerToQuaternion(float xDeg, float yDeg, float zDeg) {
+        const float x = xDeg * 0.5f * (Math::PI / 180.0f);
+        const float y = yDeg * 0.5f * (Math::PI / 180.0f);
+        const float z = zDeg * 0.5f * (Math::PI / 180.0f);
+        const float cx = std::cos(x);
+        const float sx = std::sin(x);
+        const float cy = std::cos(y);
+        const float sy = std::sin(y);
+        const float cz = std::cos(z);
+        const float sz = std::sin(z);
+        const float qx = sx * cy * cz - cx * sy * sz;
+        const float qy = cx * sy * cz + sx * cy * sz;
+        const float qz = cx * cy * sz - sx * sy * cz;
+        const float qw = cx * cy * cz + sx * sy * sz;
+        return Quaternion(qw, qx, qy, qz);
+    }
 
 void RegisterCore(py::module_& m) {
     m.def("log_info", [](const String& msg) { LOG_INFO("Py: {}", msg); });
     m.def("log_warn", [](const String& msg) { LOG_WARN("Py: {}", msg); });
     m.def("log_error", [](const String& msg) { LOG_ERROR("Py: {}", msg); });
+
+    py::module_ debug_module = m.def_submodule("Debug");
+    debug_module.def("log", [](const String& msg) { LOG_INFO("{}", msg); });
+    debug_module.def("log_warning", [](const String& msg) { LOG_WARN("{}", msg); });
+    debug_module.def("log_error", [](const String& msg) { LOG_ERROR("{}", msg); });
 
     py::module_ time_module = m.def_submodule("Time");
     DO_PY_TIME_GET(get_delta_time, Float, getDeltaTime, 0.0f);
@@ -100,6 +273,18 @@ void RegisterCore(py::module_& m) {
     DO_PY_TIME_SET(set_time_scale, Float, setTimeScale);
     DO_PY_TIME_GET(get_target_fps, Int, getTargetFps, -1);
     DO_PY_TIME_SET(set_target_fps, Int, setTargetFps);
+    time_module.def("fixed_delta_time", []() -> Float {
+        auto* physics = dodoe::GetPhysicsSystem();
+        return physics ? physics->getFixedDt() : 1.0f / 60.0f;
+    });
+    time_module.def("time", []() -> Float {
+        auto* ts = GetTimeSystem();
+        return ts ? ts->getCurrentTime() : 0.0f;
+    });
+    time_module.def("time_scale", []() -> Float {
+        auto* ts = GetTimeSystem();
+        return ts ? ts->getTimeScale() : 1.0f;
+    });
 
 #undef DO_PY_TIME_GET
 #undef DO_PY_TIME_SET
@@ -121,6 +306,39 @@ void RegisterCore(py::module_& m) {
     py::class_<Matrix4f>(m, "Matrix4f")
         .def(py::init<>())
         .def(py::init<float>());
+
+    py::class_<Quaternion>(m, "Quaternion")
+        .def(py::init([]() { return Quaternion(1.0f, 0.0f, 0.0f, 0.0f); }))
+        .def(py::init([](float x, float y, float z, float w) { return Quaternion(w, x, y, z); }),
+            py::arg("x") = 0.0f, py::arg("y") = 0.0f, py::arg("z") = 0.0f, py::arg("w") = 1.0f)
+        .def_property("x", [](const Quaternion& q) { return q.x; }, [](Quaternion& q, float v) { q.x = v; })
+        .def_property("y", [](const Quaternion& q) { return q.y; }, [](Quaternion& q, float v) { q.y = v; })
+        .def_property("z", [](const Quaternion& q) { return q.z; }, [](Quaternion& q, float v) { q.z = v; })
+        .def_property("w", [](const Quaternion& q) { return q.w; }, [](Quaternion& q, float v) { q.w = v; })
+        .def_static("identity", []() { return Quaternion(1.0f, 0.0f, 0.0f, 0.0f); })
+        .def_static("euler", &EulerToQuaternion,
+            py::arg("x_deg"), py::arg("y_deg"), py::arg("z_deg"))
+        .def_static("euler_vec", [](const Vector3f& euler) {
+            return EulerToQuaternion(euler.x, euler.y, euler.z);
+        }, py::arg("euler"))
+        .def("__mul__", [](const Quaternion& a, const Quaternion& b) { return a * b; })
+        .def("__mul__", [](const Quaternion& q, const Vector3f& v) { return q * v; })
+        .def("__repr__", [](const Quaternion& q) {
+            return "Quaternion(" + std::to_string(q.x) + ", " + std::to_string(q.y) + ", " +
+                   std::to_string(q.z) + ", " + std::to_string(q.w) + ")";
+        });
+
+    py::class_<UUID>(m, "UUID")
+        .def(py::init<uint64_t>(), py::arg("value") = 0)
+        .def_property_readonly("value", [](const UUID& uuid) { return static_cast<uint64_t>(uuid); })
+        .def("is_valid", &UUID::isValid)
+        .def("__int__", [](const UUID& uuid) { return static_cast<uint64_t>(uuid); })
+        .def("__eq__", [](const UUID& a, const UUID& b) { return a == b; })
+        .def("__repr__", [](const UUID& uuid) {
+            return "UUID(" + std::to_string(static_cast<uint64_t>(uuid)) + ")";
+        })
+        .def_static("generate", &UUID::Generate)
+        .def_static("from_string", &UUID::FromString);
 
     py::enum_<KeyCode>(m, "KeyCode")
         .value("A", KeyCode::A).value("B", KeyCode::B).value("C", KeyCode::C).value("D", KeyCode::D)
@@ -214,6 +432,27 @@ void RegisterCore(py::module_& m) {
         .value("Clamp", InputProcessorType::Clamp)
         .export_values();
 
+    py::class_<InputActionEvent>(m, "InputActionEvent")
+        .def_readonly("action_id", &InputActionEvent::action_id)
+        .def_readonly("map_name", &InputActionEvent::map_name)
+        .def_readonly("action_name", &InputActionEvent::action_name)
+        .def_readonly("phase", &InputActionEvent::phase)
+        .def("read_value_as_button", [](const InputActionEvent& event) {
+            if (const auto* value = std::get_if<Bool>(&event.value)) return *value;
+            return false;
+        })
+        .def("read_value_as_axis", [](const InputActionEvent& event) {
+            if (const auto* value = std::get_if<Float>(&event.value)) return *value;
+            if (const auto* value = std::get_if<Bool>(&event.value)) return *value ? 1.0f : 0.0f;
+            return 0.0f;
+        })
+        .def("read_value_as_vector2", [](const InputActionEvent& event) {
+            if (const auto* value = std::get_if<Vector2f>(&event.value)) return *value;
+            if (const auto* value = std::get_if<Float>(&event.value)) return Vector2f(*value, 0.0f);
+            if (const auto* value = std::get_if<Bool>(&event.value)) return Vector2f(*value ? 1.0f : 0.0f, 0.0f);
+            return Vector2f(0.0f);
+        });
+
     py::class_<Input>(m, "Input")
         .def_static("register_action_map", &Input::RegisterActionMap, py::arg("map_name"), py::arg("priority") = 0)
         .def_static("unregister_action_map", &Input::UnregisterActionMap)
@@ -278,11 +517,11 @@ void RegisterCore(py::module_& m) {
                     })
         .def_static("find_action_id", (InputActionId(*)(StringView, StringView)) &Input::FindActionId)
         .def_static("find_action_id_qualified", (InputActionId(*)(StringView)) &Input::FindActionId)
-        .def_static("is_action_down", &Input::IsActionDown)
-        .def_static("was_action_pressed", &Input::WasActionPressed)
-        .def_static("was_action_released", &Input::WasActionReleased)
-        .def_static("get_action_axis", &Input::GetActionAxis)
-        .def_static("get_action_vector2", &Input::GetActionVector2)
+        .def_static("is_action_down", (Bool(*)(StringView)) &Input::IsActionDown)
+        .def_static("was_action_pressed", (Bool(*)(StringView)) &Input::WasActionPressed)
+        .def_static("was_action_released", (Bool(*)(StringView)) &Input::WasActionReleased)
+        .def_static("get_action_axis", (Float(*)(StringView)) &Input::GetActionAxis)
+        .def_static("get_action_vector2", (Vector2f(*)(StringView)) &Input::GetActionVector2)
         .def_static("is_action_down_by_id", (Bool(*)(InputActionId)) &Input::IsActionDown)
         .def_static("was_action_pressed_by_id", (Bool(*)(InputActionId)) &Input::WasActionPressed)
         .def_static("was_action_released_by_id", (Bool(*)(InputActionId)) &Input::WasActionReleased)
@@ -308,7 +547,14 @@ void RegisterCore(py::module_& m) {
                             return false;
                         }
                     })
-        .def_static("clear_binding_override", &Input::ClearBindingOverride);
+        .def_static("clear_binding_override", &Input::ClearBindingOverride)
+        .def_static("subscribe", [](const String& action_name, InputActionPhase phase, py::function callback) {
+            return SubscribeInputByName(action_name, phase, std::move(callback));
+        }, py::arg("action_name"), py::arg("phase"), py::arg("callback"))
+        .def_static("subscribe_by_id", [](InputActionId action_id, InputActionPhase phase, py::function callback) {
+            return SubscribeInputById(action_id, phase, std::move(callback));
+        }, py::arg("action_id"), py::arg("phase"), py::arg("callback"))
+        .def_static("unsubscribe", &UnsubscribeInput);
 }
 
 } // namespace dodoe::py_bindings

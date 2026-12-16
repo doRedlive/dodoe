@@ -4,16 +4,86 @@
 
 #include "py_bindings.h"
 
+#include "runtime/core/context/system_context.h"
 #include "runtime/function/world/world.h"
 #include "runtime/function/world/scene.h"
 #include "runtime/function/world/registry.h"
 #include "runtime/function/world/entity.h"
-#include "runtime/core/application.h"
-#include "runtime/core/context/system_context.h"
+#include "runtime/function/world/components.h"
+#include "runtime/resource/resource_manager.h"
+#include "runtime/resource/asset/asset_manager.h"
+#include "runtime/service/world/scene_importer.h"
+
+#include <chrono>
 
 namespace dodoe::py_bindings {
 
+    static std::mutex s_sceneLoadMutex{};
+    static int s_sceneLoadNextToken{1};
+    static UnorderedMap<int, std::future<Scene*>> s_sceneLoadFutures{};
+
+    static int StartAsyncSceneLoad(World& world, const String& name, LoadSceneMode mode) {
+        if (name.empty()) return -1;
+        auto future = world.loadSceneAsync(name, mode);
+        const int token = s_sceneLoadNextToken++;
+        std::lock_guard<std::mutex> lock(s_sceneLoadMutex);
+        s_sceneLoadFutures[token] = std::move(future);
+        return token;
+    }
+
+    static bool IsAsyncSceneLoadComplete(int token) {
+        std::lock_guard<std::mutex> lock(s_sceneLoadMutex);
+        auto it = s_sceneLoadFutures.find(token);
+        if (it == s_sceneLoadFutures.end()) return false;
+        if (it->second.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+            (void)it->second.get();
+            s_sceneLoadFutures.erase(it);
+            return true;
+        }
+        return false;
+    }
+
+    static Entity FindSceneEntityByName(Scene& scene, const String& name) {
+        for (Entity entity : scene.getEntities()) {
+            if (!entity.valid()) continue;
+            if (entity.hasComponent<IDComponent>() && entity.getComponent<IDComponent>().name == name) {
+                return entity;
+            }
+            if (entity.hasComponent<TagComponent>() && entity.getComponent<TagComponent>().tag == name) {
+                return entity;
+            }
+        }
+        return Entity();
+    }
+
+    static Entity FindSceneEntityByTag(Scene& scene, const String& tag) {
+        for (Entity entity : scene.getEntities()) {
+            if (entity.valid() && entity.hasComponent<TagComponent>() &&
+                entity.getComponent<TagComponent>().tag == tag) {
+                return entity;
+            }
+        }
+        return Entity();
+    }
+
+    static py::list SceneEntitiesToPython(const DynamicArray<Entity>& entities) {
+        py::list result;
+        for (Entity entity : entities) result.append(py::cast(entity));
+        return result;
+    }
+
+    static py::list SceneEntitiesByTag(Scene& scene, const String& tag) {
+        py::list result;
+        for (Entity entity : scene.getEntitiesByTag(tag)) result.append(py::cast(entity));
+        return result;
+    }
+
     void RegisterWorld(py::module_& m) {
+        py::enum_<LoadSceneMode>(m, "LoadSceneMode")
+            .value("Single", LoadSceneMode::Single)
+            .value("Additive", LoadSceneMode::Additive)
+            .export_values();
+
         py::class_<Registry>(m, "Registry")
             .def("create_entity", &Registry::create)
             .def("destroy_entity", [](Registry& reg, const Entity& entity) { reg.destroy(entity); })
@@ -27,23 +97,140 @@ namespace dodoe::py_bindings {
             .def("create_entity",
                 [](Scene& scene, const String& name) -> Entity { return scene.createEntity(name); },
                 py::arg("name") = String("Entity"))
+            .def("create_entity_with_uuid",
+                [](Scene& scene, UInt64 uuid, const String& name) -> Entity {
+                    return scene.createEntity(UUID(uuid), name);
+                }, py::arg("uuid"), py::arg("name") = String("Entity"))
             .def("destroy_entity", &Scene::destroyEntity)
+            .def("get_entity", &Scene::getEntity)
+            .def("get_entity_by_uuid",
+                [](Scene& scene, UInt64 uuid) -> Entity { return scene.tryGetEntityByUUID(UUID(uuid)); })
+            .def("try_get_entity_by_uuid",
+                [](Scene& scene, UInt64 uuid) -> Entity { return scene.tryGetEntityByUUID(UUID(uuid)); })
+            .def("find_by_id",
+                [](Scene& scene, UInt64 uuid) -> Entity { return scene.tryGetEntityByUUID(UUID(uuid)); })
+            .def("get_entity_by_tag", [](Scene& scene, const String& tag) { return FindSceneEntityByTag(scene, tag); })
+            .def("get_entities_by_tag", [](Scene& scene, const String& tag) { return SceneEntitiesByTag(scene, tag); })
+            .def("find", [](Scene& scene, const String& name) { return FindSceneEntityByName(scene, name); })
+            .def("find_by_tag", [](Scene& scene, const String& tag) { return FindSceneEntityByTag(scene, tag); })
+            .def("get_entities", [](Scene& scene) { return SceneEntitiesToPython(scene.getEntities()); })
             .def("get_registry", [](Scene& scene) -> Registry* { return &scene.registry(); },
-                py::return_value_policy::reference);
+                py::return_value_policy::reference)
+            .def("save", [](Scene& scene) {
+                scene.save();
+                return true;
+            });
 
         py::class_<World>(m, "World")
             .def_property_readonly("name", &World::getName)
-            .def("create_scene", &World::createScene)
+            .def_property("active_scene",
+                [](World& world) -> py::object {
+                    Scene* scene = world.getActiveScene();
+                    if (!scene) return py::none();
+                    return py::cast(scene, py::return_value_policy::reference);
+                },
+                [](World& world, py::object value) {
+                    if (value.is_none()) {
+                        world.setActiveScene(nullptr);
+                    } else {
+                        world.setActiveScene(value.cast<Scene*>());
+                    }
+                })
+            .def_property_readonly("active_scene_name", [](World& world) {
+                Scene* scene = world.getActiveScene();
+                return scene ? scene->getName() : String{};
+            })
+            .def("create_scene", &World::createScene, py::return_value_policy::reference_internal)
             .def("delete_scene", &World::deleteScene)
             .def("get_scene", &World::getScene, py::return_value_policy::reference)
             .def("get_active_scene", &World::getActiveScene, py::return_value_policy::reference)
-            .def("load_scene", &World::loadScene)
-            .def("load_scene_async", &World::loadSceneAsync)
-            .def("drain_async_completions", &World::drainAsyncCompletions);
+            .def("load_scene",
+                [](World& world, const String& name, LoadSceneMode mode) -> Scene* {
+                    return world.loadScene(name, mode);
+                },
+                py::arg("name"), py::arg("mode") = LoadSceneMode::Single,
+                py::return_value_policy::reference_internal)
+            .def("load_scene_async",
+                [](World& world, const String& name, LoadSceneMode mode) {
+                    return StartAsyncSceneLoad(world, name, mode);
+                },
+                py::arg("name"), py::arg("mode") = LoadSceneMode::Single)
+            .def("is_load_complete",
+                [](World&, int token) { return IsAsyncSceneLoadComplete(token); },
+                py::arg("token"))
+            .def("drain_async_completions", &World::drainAsyncCompletions)
+            .def("unload_scene", &World::unloadScene)
+            .def("activate_scene", &World::activateScene)
+            .def("deactivate_scene", &World::deactivateScene)
+            .def("flush_command_buffer", &World::flushCommandBuffer)
+            .def("save_active_scene", [](World& world) {
+                Scene* scene = world.getActiveScene();
+                if (!scene) return false;
+                world.flushCommandBuffer();
+                scene->save();
+                return true;
+            })
+            .def("import_model", [](World&, const String& path) {
+                const String resolved = ResolveAssetPath(path);
+                if (auto* asset_manager = ResourceManager::Self().getAssetManager()) {
+                    (void)asset_manager->ensureImported(resolved);
+                }
+                SceneImporter::ImportModel(resolved);
+            })
+            .def("import_prefab", [](World&, const String& path) -> Entity {
+                return SceneImporter::ImportPrefab(ResolveAssetPath(path));
+            })
+            .def("export_prefab", [](World& world, UInt64 root_uuid, const String& path) {
+                Scene* scene = world.getActiveScene();
+                if (!scene) return false;
+                Entity root = scene->tryGetEntityByUUID(UUID(root_uuid));
+                if (!root.valid()) return false;
+                return SceneImporter::ExportPrefab(ResolveAssetPath(path), root).isValid();
+            })
+            .def("dump_hierarchy", [](World& world) {
+                py::list result;
+                Scene* scene = world.getActiveScene();
+                if (!scene) return result;
+                for (Entity entity : scene->getEntities()) {
+                    if (!entity.valid()) continue;
+                    py::dict item;
+                    item["uuid"] = static_cast<UInt64>(entity.uuid());
+                    item["name"] = entity.name();
+                    if (entity.hasComponent<HierarchyComponent>()) {
+                        const auto& hierarchy = entity.getComponent<HierarchyComponent>();
+                        if (hierarchy.parent_uuid.isValid()) {
+                            item["parent"] = static_cast<UInt64>(hierarchy.parent_uuid);
+                        }
+                    }
+                    if (entity.hasComponent<TransformComponent>()) {
+                        const auto& transform = entity.getComponent<TransformComponent>();
+                        item["pos"] = py::cast(transform.position);
+                        item["rot"] = py::cast(transform.rotation);
+                        item["scale"] = py::cast(transform.scale);
+                    }
+                    if (entity.hasComponent<MeshRendererComponent>()) {
+                        item["section"] = entity.getComponent<MeshRendererComponent>().section_index;
+                    }
+                    result.append(item);
+                }
+                return result;
+            });
 
         m.def("get_world", []() -> World* {
             return dodoe::GetWorld();
         }, py::return_value_policy::reference);
+        m.def("get_active_scene", []() -> Scene* {
+            World* world = GetWorld();
+            return world ? world->getActiveScene() : nullptr;
+        }, py::return_value_policy::reference);
+        m.def("create_entity", [](const String& name) -> Entity {
+            World* world = GetWorld();
+            Scene* scene = world ? world->getActiveScene() : nullptr;
+            return scene ? scene->createEntity(name) : Entity();
+        }, py::arg("name") = String("Entity"));
+        m.def("destroy_entity", [](Entity entity) {
+            if (Scene* scene = entity.getScene()) scene->destroyEntity(entity);
+        });
     }
 
 } // namespace dodoe::py_bindings

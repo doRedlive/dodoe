@@ -11,9 +11,14 @@ namespace dodoe {
 
 #ifdef DODOE_PYTHON_ENABLED
 
+    ToolInterpreter::~ToolInterpreter() {
+        delete m_guard;
+        m_guard = nullptr;
+    }
+
     Bool ToolInterpreter::Initialize() {
         try {
-            m_guard = create_scope<pybind11::scoped_interpreter>();
+            m_guard = new pybind11::scoped_interpreter();
             pybind11::module_::import("dodoe");
             return true;
         } catch (const std::exception& e) {
@@ -26,7 +31,11 @@ namespace dodoe {
     }
 
     void ToolInterpreter::Shutdown() {
-        m_guard.reset();
+        if (m_guard) {
+            py_bindings::Shutdown();
+            delete m_guard;
+            m_guard = nullptr;
+        }
     }
 
     Bool ToolInterpreter::Execute(const FsPath& path) {
@@ -42,6 +51,7 @@ namespace dodoe {
 
 #else
 
+    ToolInterpreter::~ToolInterpreter() = default;
     Bool ToolInterpreter::Initialize() { return true; }
     void ToolInterpreter::Shutdown() {}
     Bool ToolInterpreter::Execute(const FsPath&) { return false; }

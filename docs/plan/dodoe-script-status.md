@@ -35,7 +35,7 @@ metaparser ── 反射生成 ────────────── Native
 | 侧 | 内容 |
 |---|---|
 | C# | Rigidbody2dComponent（gravity_scale / fixed_rotation）；BoxCollider2dComponent 字段（offset / size / density / friction / restitution / restitution_threshold） |
-| Python | Rigidbody2dComponent（set_linear_velocity / apply_force_to_center / apply_linear_impulse_to_center + BodyType 枚举）；Box / Circle Collider2d 反射字段 |
+| Python | Rigidbody2dComponent 字段 + BodyType 枚举；Entity（set_linear_velocity / apply_force_to_center / apply_linear_impulse_to_center）；Box / Circle Collider2d 反射字段 |
 
 ### 未接入
 
@@ -46,7 +46,7 @@ metaparser ── 反射生成 ────────────── Native
 | 物理查询 raycast / overlap / 碰撞事件 | 缺：无 FFI 入口 | 缺 |
 | CircleCollider2dComponent 类型注册（既有遗漏） | 缺：字段 get/set 有，但类型清单未注册 | 已注册 |
 
-注：`_generated` 层由 metaparser 在构建时重新生成，会自动带出新字段/新组件；script_glue.cpp 的类型清单与字段绑定、py_bindings_entity.cpp 的 DO_REG 为手写，需手工补齐。
+注：`_generated` 层由 metaparser 在构建时重新生成，会自动带出新字段/新组件；script_glue.cpp 的类型清单与字段绑定为手写，需手工补齐；Python 侧组件注册随生成文件统一完成。
 
 ## 已知问题现状核查
 

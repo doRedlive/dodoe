@@ -12,6 +12,9 @@
 #include "core/document/EditorDocumentModel.h"
 #include "core/EditorSession.h"
 
+#include "runtime/core/context/system_context.h"
+#include "runtime/function/script/script_system.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <cstdint>
@@ -940,6 +943,26 @@ void RegisterBuiltinCommands(CommandRegistry& registry) {
                  if (!session.history().canRedo()) return CommandResult::Err("Nothing to redo");
                  session.redo();
                  return CommandResult::Ok("Redo");
+             }});
+
+    reg.add({"script.execute", "Execute a Python script file",
+             "script.execute path=<file>",
+             {{"path", "string", "Python script path", true}},
+             true,
+             [](EditorSession&, const CommandArgs& args) -> CommandResult {
+                 const String path = args.named.value(
+                     "path", args.positional.empty() ? String() : args.positional[0]);
+                 if (path.empty()) {
+                     return CommandResult::Err("No script path specified");
+                 }
+                 auto* scripts = dodoe::GetScriptSystem();
+                 if (!scripts) {
+                     return CommandResult::Err("Script system unavailable");
+                 }
+                 if (!scripts->Execute(dodoe::FsPath(path))) {
+                     return CommandResult::Err("Python script failed: " + path);
+                 }
+                 return CommandResult::Ok("Executed: " + path);
              }});
 
     reg.add({"playmode.play", "Enter play mode",

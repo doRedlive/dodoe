@@ -4,98 +4,133 @@
 
 #include "py_bindings.h"
 
+#include "runtime/core/context/system_context.h"
 #include "runtime/function/world/entity.h"
+#include "runtime/function/world/entity_requests.h"
 #include "runtime/function/world/components.h"
+#include "runtime/function/world/scene.h"
+#include "runtime/function/world/world.h"
+#include "runtime/function/world/systems/physics2d_run_sys.h"
 #include "runtime/core/utils/common.h"
 
 namespace dodoe::py_bindings {
-namespace {
 
-    struct ComponentRegistry {
-        std::function<py::object(Entity&)> add_func;
-        std::function<py::object(Entity&)> get_func;
-        std::function<bool(Entity&)> has_func;
-        std::function<void(Entity&)> remove_func;
-    };
-
-    std::unordered_map<String, ComponentRegistry> s_component_registry{};
+    static std::unordered_map<String, ComponentRegistry> s_component_registry{};
 
     const ComponentRegistry* FindComponentRegistry(const String& type_name) {
-        auto it = s_component_registry.find(type_name);
+        const auto it = s_component_registry.find(type_name);
         if (it == s_component_registry.end()) { return nullptr; }
         return &it->second;
     }
 
-    template <typename T>
-    void RegisterComponentType(const String& type_name) {
-        ComponentRegistry registry{};
-        registry.add_func = [](Entity& self) -> py::object {
-            if (self.hasComponent<T>()) {
-                return py::cast(self.getComponent<T>(), py::return_value_policy::reference);
-            }
-            return py::cast(self.addComponent<T>(), py::return_value_policy::reference);
-        };
-        registry.get_func = [](Entity& self) -> py::object {
-            if (!self.hasComponent<T>()) { return py::none(); }
-            return py::cast(self.getComponent<T>(), py::return_value_policy::reference);
-        };
-        registry.has_func = [](Entity& self) -> bool { return self.hasComponent<T>(); };
-        registry.remove_func = [](Entity& self) { if (self.hasComponent<T>()) { self.removeComponent<T>(); } };
+    void RegisterComponentRegistry(const String& type_name, ComponentRegistry registry) {
         s_component_registry[type_name] = std::move(registry);
     }
 
-    void BindColor(py::module_& m) {
+    static void SetEntityParent(Entity child, Entity parent) {
+        if (!child.valid() || child == parent) return;
+        if (!child.hasComponent<HierarchyComponent>()) child.addComponent<HierarchyComponent>();
+        auto& child_hierarchy = child.getComponent<HierarchyComponent>();
+        Entity old_parent = child_hierarchy.parent;
+        if (old_parent.valid() && old_parent.hasComponent<HierarchyComponent>()) {
+            auto& old_children = old_parent.getComponent<HierarchyComponent>().children;
+            old_children.erase(std::remove(old_children.begin(), old_children.end(), child), old_children.end());
+            old_parent.getComponent<HierarchyComponent>().child_count = static_cast<int>(old_children.size());
+        }
+        if (!parent.valid()) {
+            child_hierarchy.parent = Entity::NullEntity();
+            child_hierarchy.parent_uuid = UUID{};
+            child_hierarchy.dirty = true;
+            return;
+        }
+        if (!parent.hasComponent<HierarchyComponent>()) parent.addComponent<HierarchyComponent>();
+        child_hierarchy.parent = parent;
+        child_hierarchy.parent_uuid = parent.uuid();
+        child_hierarchy.dirty = true;
+        auto& parent_hierarchy = parent.getComponent<HierarchyComponent>();
+        if (std::find(parent_hierarchy.children.begin(), parent_hierarchy.children.end(), child) == parent_hierarchy.children.end()) {
+            parent_hierarchy.children.push_back(child);
+        }
+        parent_hierarchy.child_count = static_cast<int>(parent_hierarchy.children.size());
+        parent_hierarchy.dirty = true;
+    }
+
+    static Physics2DRunSystem* EntityPhysics2D() {
+        World* world = GetWorld();
+        return world ? world->findRuntimeSystem<Physics2DRunSystem>() : nullptr;
+    }
+
+    static void BindColor(py::module_& m) {
         py::class_<Color>(m, "Color")
             .def(py::init<>())
             .def(py::init<float, float, float, float>(), py::arg("r") = 1.0f, py::arg("g") = 1.0f, py::arg("b") = 1.0f, py::arg("a") = 1.0f)
             .def_readwrite("r", &Color::r)
             .def_readwrite("g", &Color::g)
             .def_readwrite("b", &Color::b)
-            .def_readwrite("a", &Color::a);
+            .def_readwrite("a", &Color::a)
+            .def("to_vec4", &Color::to_vec4)
+            .def_static("white", &Color::white)
+            .def_static("black", &Color::black)
+            .def_static("red", &Color::red)
+            .def_static("green", &Color::green)
+            .def_static("blue", &Color::blue)
+            .def_static("gray", &Color::gray);
     }
 
-    void BindComponents(py::module_& m) {
-        RegisterGeneratedComponents(m);
-
-        // Hand-written bindings for special components
-        py::class_<Rigidbody2DComponent> rb(m, "Rigidbody2DComponent");
-        rb.def("set_linear_velocity", [](Rigidbody2DComponent& self, const Vector2f& velocity) {
-            self.velocity_request = velocity;
-        });
-        rb.def("apply_force_to_center", [](Rigidbody2DComponent& self, const Vector2f& force, const Bool wake) {
-            (void)wake;
-            self.force_request = force;
-        });
-        rb.def("apply_linear_impulse_to_center", [](Rigidbody2DComponent& self, const Vector2f& impulse, const Bool wake) {
-            (void)wake;
-            self.impulse_request = impulse;
-        });
-
-        py::enum_<Rigidbody2DComponent::BodyType>(m, "RigidbodyBodyType")
-            .value("Static", Rigidbody2DComponent::BodyType::Static)
-            .value("Dynamic", Rigidbody2DComponent::BodyType::Dynamic)
-            .value("Kinematic", Rigidbody2DComponent::BodyType::Kinematic)
-            .export_values();
-
-        py::class_<AnimatorComponent>(m, "AnimatorComponent")
-            .def("play", [](AnimatorComponent& self, const String& state_name) { self.play_request = state_name; })
-            .def("stop", [](AnimatorComponent& self) { self.stop_requested = true; })
-            .def("resume", [](AnimatorComponent& self) { self.resume_requested = true; })
-            .def("set_float", [](AnimatorComponent& self, const String& name, const Float value) { self.parameters[name] = value; })
-            .def("set_int", [](AnimatorComponent& self, const String& name, const Int32 value) { self.parameters[name] = static_cast<Float>(value); })
-            .def("set_bool", [](AnimatorComponent& self, const String& name, const Bool value) { self.parameters[name] = value ? 1.0f : 0.0f; })
-            .def("set_trigger", [](AnimatorComponent& self, const String& name) { self.parameters[name] = 1.0f; })
-            .def("reset_trigger", [](AnimatorComponent& self, const String& name) { self.parameters[name] = 0.0f; })
-            .def("get_float", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() ? it->second : 0.0f; })
-            .def("get_int", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() ? static_cast<Int32>(it->second) : 0; })
-            .def("get_bool", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() && it->second != 0.0f; });
-    }
-
-    void BindEntity(py::module_& m) {
+    static void BindEntity(py::module_& m) {
         py::class_<Entity>(m, "Entity")
             .def(py::init<>())
             .def_property_readonly("valid", &Entity::valid)
-            .def_property_readonly("name", [](Entity& self) -> const String& { return self.name(); })
+            .def_property_readonly("id", [](Entity& self) { return static_cast<UInt64>(self.uuid()); })
+            .def_property_readonly("uuid", [](Entity& self) { return static_cast<UInt64>(self.uuid()); })
+            .def_property("name",
+                [](Entity& self) -> String { return self.valid() ? self.name() : String{}; },
+                [](Entity& self, const String& value) {
+                    if (self.hasComponent<IDComponent>()) self.getComponent<IDComponent>().setName(value);
+                })
+            .def_property("active_self",
+                [](const Entity& self) { return self.activeSelf(); },
+                [](Entity& self, Bool value) { self.setActive(value); })
+            .def_property_readonly("active_in_hierarchy", [](const Entity& self) { return self.activeInHierarchy(); })
+            .def_property_readonly("scene", [](Entity& self) -> py::object {
+                Scene* scene = self.getScene();
+                if (!scene) return py::none();
+                return py::cast(scene, py::return_value_policy::reference);
+            })
+            .def_property("parent",
+                [](Entity& self) -> py::object {
+                    if (!self.hasComponent<HierarchyComponent>()) return py::none();
+                    Entity parent = self.getComponent<HierarchyComponent>().parent;
+                    if (!parent.valid()) return py::none();
+                    return py::cast(parent);
+                },
+                [](Entity& self, py::object value) {
+                    if (value.is_none()) {
+                        SetEntityParent(self, Entity());
+                    } else {
+                        SetEntityParent(self, value.cast<Entity>());
+                    }
+                })
+            .def("set_parent", [](Entity& self, py::object value) {
+                if (value.is_none()) {
+                    SetEntityParent(self, Entity());
+                } else {
+                    SetEntityParent(self, value.cast<Entity>());
+                }
+            })
+            .def_property_readonly("children", [](Entity& self) {
+                py::list result;
+                if (self.hasComponent<HierarchyComponent>()) {
+                    for (Entity child : self.getComponent<HierarchyComponent>().children) {
+                        if (child.valid()) result.append(py::cast(child));
+                    }
+                }
+                return result;
+            })
+            .def_property_readonly("child_count", [](const Entity& self) {
+                if (!self.hasComponent<HierarchyComponent>()) return 0;
+                return static_cast<int>(self.getComponent<HierarchyComponent>().children.size());
+            })
             .def("add_component", [](Entity& self, const String& type_name) -> py::object {
                 const auto* reg = FindComponentRegistry(type_name);
                 if (!reg) { throw py::key_error("unregistered component type: " + type_name); }
@@ -116,30 +151,70 @@ namespace {
                 if (!reg) { return; }
                 reg->remove_func(self);
             })
+            .def("destroy", [](Entity& self) {
+                if (Scene* scene = self.getScene()) scene->destroyEntity(self);
+            })
+            .def("enqueue_destroy", [](Entity& self) {
+                if (World* world = GetWorld()) world->getCommandBuffer().destroyEntity(self.uuid());
+            })
+            .def("set_linear_velocity", [](Entity& self, const Vector2f& velocity) {
+                setVelocity2d(self, velocity);
+            })
+            .def("get_linear_velocity", [](Entity& self) {
+                Physics2DRunSystem* physics = EntityPhysics2D();
+                Scene* scene = self.getScene();
+                if (!physics || !scene) return Vector2f(0.0f);
+                return physics->getBodyLinearVelocity(scene->registry(), self);
+            })
+            .def("get_body_position", [](Entity& self) {
+                Physics2DRunSystem* physics = EntityPhysics2D();
+                Scene* scene = self.getScene();
+                if (!physics || !scene) return Vector2f(0.0f);
+                return physics->getBodyPosition(scene->registry(), self);
+            })
+            .def("move_position", [](Entity& self, const Vector2f& position) {
+                Physics2DRunSystem* physics = EntityPhysics2D();
+                Scene* scene = self.getScene();
+                if (physics && scene) physics->moveBodyPosition(scene->registry(), self, position);
+            })
+            .def("apply_force_to_center", [](Entity& self, const Vector2f& force, const Bool wake) {
+                (void)wake;
+                applyForce2d(self, force);
+            }, py::arg("force"), py::arg("wake") = true)
+            .def("apply_linear_impulse_to_center", [](Entity& self, const Vector2f& impulse, const Bool wake) {
+                (void)wake;
+                applyImpulse2d(self, impulse);
+            }, py::arg("impulse"), py::arg("wake") = true)
+            .def("set_velocity", [](Entity& self, const Vector3f& velocity) {
+                setVelocity3d(self, velocity);
+            })
+            .def("apply_force", [](Entity& self, const Vector3f& force) {
+                applyForce3d(self, force);
+            })
+            .def("apply_impulse", [](Entity& self, const Vector3f& impulse) {
+                applyImpulse3d(self, impulse);
+            })
+            .def("teleport", [](Entity& self, const Vector3f& position, const Quaternion& rotation) {
+                teleportEntity(self, position, rotation);
+            }, py::arg("position"), py::arg("rotation") = Quaternion(1.0f, 0.0f, 0.0f, 0.0f))
             .def("__bool__", [](const Entity& self) { return self.valid(); })
             .def("__eq__", [](const Entity& a, const Entity& b) { return a == b; });
     }
 
-} // anonymous namespace
-
-void RegisterEntity(py::module_& m) {
-    BindColor(m);
-    BindComponents(m);
-
-#define DO_REG(T) RegisterComponentType<T>(#T)
-
-    s_component_registry.clear();
-    DO_REG(TransformComponent);
-    DO_REG(Rigidbody2DComponent);
-    DO_REG(BoxCollider2DComponent);
-    DO_REG(CircleCollider2DComponent);
-    DO_REG(SpriteRendererComponent);
-    DO_REG(AnimatorComponent);
-
-#undef DO_REG
-
-    BindEntity(m);
-}
+    void RegisterEntity(py::module_& m) {
+        BindColor(m);
+        py::enum_<Rigidbody2DComponent::BodyType>(m, "RigidbodyBodyType")
+            .value("Static", Rigidbody2DComponent::BodyType::Static)
+            .value("Dynamic", Rigidbody2DComponent::BodyType::Dynamic)
+            .value("Kinematic", Rigidbody2DComponent::BodyType::Kinematic)
+            .export_values();
+        py::enum_<RigidbodyComponent::BodyType>(m, "Rigidbody3DBodyType")
+            .value("Static", RigidbodyComponent::BodyType::Static)
+            .value("Dynamic", RigidbodyComponent::BodyType::Dynamic)
+            .value("Kinematic", RigidbodyComponent::BodyType::Kinematic)
+            .export_values();
+        BindEntity(m);
+    }
 
 } // namespace dodoe::py_bindings
 

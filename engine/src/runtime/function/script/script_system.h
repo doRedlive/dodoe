@@ -28,7 +28,7 @@ namespace dodoe {
         bool DODOE_API listToolActions(DynamicArray<String>& out_actions);
         bool DODOE_API invokeToolAction(const String& action_name, String& out_error);
 
-        [[nodiscard]] Bool Execute(const FsPath& path);
+        [[nodiscard]] Bool DODOE_API Execute(const FsPath& path);
 
     private:
         Bool initialize(const ScriptSystemCreateInfo& create_info);

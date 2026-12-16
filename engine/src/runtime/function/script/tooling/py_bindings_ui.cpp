@@ -16,6 +16,9 @@
 #include "runtime/function/ui/ui_widget.h"
 #include "runtime/function/ui/ui_interactive.h"
 #include "runtime/function/ui/ui_types.h"
+#include "runtime/function/render/texture/texture.h"
+
+#include <pybind11/functional.h>
 
 namespace dodoe::py_bindings {
 namespace {
@@ -43,7 +46,49 @@ namespace {
 
 } // anonymous namespace
 
+    static void ClearUICallbacks(UIElement* element) {
+        if (!element) return;
+        if (auto* interactive = dynamic_cast<UIInteractive*>(element)) {
+            interactive->on_click = nullptr;
+            interactive->on_hover_enter = nullptr;
+            interactive->on_hover_leave = nullptr;
+            interactive->on_press_changed = nullptr;
+            interactive->on_scroll = nullptr;
+        }
+        for (const auto& child : element->getChildren()) {
+            ClearUICallbacks(child.get());
+        }
+    }
+
+    void ShutdownUI() {
+        auto* ui = GetUI();
+        if (ui && ui->getRoot()) {
+            ClearUICallbacks(ui->getRoot());
+        }
+    }
+
 void RegisterUI(py::module_& m) {
+    py::class_<Rect>(m, "Rect")
+        .def(py::init<>())
+        .def(py::init<float, float, float, float>(), py::arg("x") = 0.0f, py::arg("y") = 0.0f, py::arg("width") = 0.0f, py::arg("height") = 0.0f)
+        .def(py::init<Vector2f, Vector2f>(), py::arg("pos"), py::arg("size"))
+        .def_readwrite("pos", &Rect::pos)
+        .def_readwrite("size", &Rect::size);
+
+    py::class_<NineSliceMargins>(m, "NineSliceMargins")
+        .def(py::init<>())
+        .def_readwrite("left", &NineSliceMargins::left)
+        .def_readwrite("top", &NineSliceMargins::top)
+        .def_readwrite("right", &NineSliceMargins::right)
+        .def_readwrite("bottom", &NineSliceMargins::bottom);
+
+    py::enum_<Alignment>(m, "Alignment")
+        .value("Start", Alignment::Start)
+        .value("Center", Alignment::Center)
+        .value("End", Alignment::End)
+        .value("Stretch", Alignment::Stretch)
+        .export_values();
+
     py::class_<Thickness>(m, "Thickness")
         .def(py::init<>())
         .def(py::init<Float>())
@@ -110,9 +155,25 @@ void RegisterUI(py::module_& m) {
         .def_property("margin",
             [](UIElement& e) -> const Thickness& { return e.getMargin(); },
             [](UIElement& e, const Thickness& v) { e.setMargin(v); })
+        .def_property_readonly("parent", [](UIElement& e) -> py::object {
+            UIElement* parent = e.getParent();
+            if (!parent) return py::none();
+            return py::cast(parent, py::return_value_policy::reference);
+        })
+        .def_property_readonly("children", [](UIElement& e) {
+            py::list result;
+            for (const auto& child : e.getChildren()) {
+                if (child) result.append(py::cast(child.get(), py::return_value_policy::reference));
+            }
+            return result;
+        })
+        .def("find_child_by_id", &UIElement::findChildById, py::return_value_policy::reference)
         .def("get_screen_position", &UIElement::getScreenPosition)
         .def("get_layout_size", &UIElement::getLayoutSize)
-        .def("get_screen_rect", &UIElement::getScreenRect);
+        .def("get_screen_rect", &UIElement::getScreenRect)
+        .def("hit_test", &UIElement::hitTest)
+        .def("invalidate_layout", &UIElement::invalidateLayout, py::arg("propagate") = true)
+        .def("ensure_layout", &UIElement::ensureLayout);
 
     py::class_<UIInteractive, UIElement>(m, "UIInteractive")
         .def_property("interactable",
@@ -123,6 +184,9 @@ void RegisterUI(py::module_& m) {
             [](UIInteractive& e, Bool v) { e.setRaycastTarget(v); })
         .def_property_readonly("is_hovered", &UIInteractive::isHovered)
         .def_property_readonly("is_pressed", &UIInteractive::isPressed)
+        .def("poll_clicked", &UIInteractive::pollClicked)
+        .def("poll_entered", &UIInteractive::pollEntered)
+        .def("poll_exited", &UIInteractive::pollExited)
         .def_readwrite("on_click", &UIInteractive::on_click)
         .def_readwrite("on_hover_enter", &UIInteractive::on_hover_enter)
         .def_readwrite("on_hover_leave", &UIInteractive::on_hover_leave);
@@ -148,6 +212,7 @@ void RegisterUI(py::module_& m) {
         .def("set_line_spacing", &UILabel::setLineSpacing);
 
     py::class_<UIImage, UIWidget>(m, "UIImage")
+        .def("set_texture", &UIImage::setTexture)
         .def("set_preserve_aspect", &UIImage::setPreserveAspect)
         .def("set_flipped", &UIImage::setFlipped)
         .def_property("flip_h",
@@ -174,7 +239,10 @@ void RegisterUI(py::module_& m) {
         .def_property("background_color",
             [](UIPanel& p) { return p.getBackgroundColor(); },
             [](UIPanel& p, const Color& v) { p.setBackgroundColor(v); })
-        .def("set_background_image", &UIPanel::setBackgroundImage)
+        .def("set_background_image", [](UIPanel& panel, py::object texture, const Rect& uv) {
+            Texture2D* texture_ptr = texture.is_none() ? nullptr : texture.cast<Texture2D*>();
+            panel.setBackgroundImage(texture_ptr, uv);
+        }, py::arg("texture"), py::arg("uv") = Rect(0.0f, 0.0f, 1.0f, 1.0f))
         .def("set_nine_slice", &UIPanel::setNineSlice)
         .def("set_clip_children", &UIPanel::setClipChildren)
         .def_property("clip_children",
@@ -183,7 +251,7 @@ void RegisterUI(py::module_& m) {
 
     py::class_<UIStackLayout, UIElement>(m, "UIStackLayout")
         .def_property("direction",
-            nullptr,
+            &UIStackLayout::getDirection,
             [](UIStackLayout& l, LayoutDirection v) { l.setDirection(v); })
         .def("set_spacing", &UIStackLayout::setSpacing)
         .def("set_child_alignment", &UIStackLayout::setChildAlignment);
@@ -263,6 +331,58 @@ void RegisterUI(py::module_& m) {
         py::arg("parent_id") = "",
         py::return_value_policy::reference,
         "Create a UI element and add to parent");
+
+    m.def("ui_remove_element", [](const String& id) {
+            auto* ui = GetUI();
+            return ui ? ui->removeElement(id) : false;
+        }, py::arg("id"));
+
+    m.def("ui_root", []() -> UIElement* {
+            auto* ui = GetUI();
+            return ui ? ui->getRoot() : nullptr;
+        }, py::return_value_policy::reference);
+
+    py::module_ document = m.def_submodule("UIDocument");
+    document.def("load_layout", [](const String& file_path) {
+        auto* ui = GetUI();
+        return ui ? ui->loadLayout(file_path) : false;
+    }, py::arg("file_path"));
+    document.def("clear_all", []() {
+        auto* ui = GetUI();
+        if (ui) ui->clearAll();
+    });
+    document.def("find", [](const String& id) -> UIElement* {
+        auto* ui = GetUI();
+        return ui ? ui->findElementById(id) : nullptr;
+    }, py::arg("id"), py::return_value_policy::reference);
+    document.def("find_button", [](const String& id) -> UIButton* {
+        auto* ui = GetUI();
+        if (!ui) return nullptr;
+        return dynamic_cast<UIButton*>(ui->findElementById(id));
+    }, py::arg("id"), py::return_value_policy::reference);
+    document.def("find_label", [](const String& id) -> UILabel* {
+        auto* ui = GetUI();
+        if (!ui) return nullptr;
+        return dynamic_cast<UILabel*>(ui->findElementById(id));
+    }, py::arg("id"), py::return_value_policy::reference);
+    document.def("find_image", [](const String& id) -> UIImage* {
+        auto* ui = GetUI();
+        if (!ui) return nullptr;
+        return dynamic_cast<UIImage*>(ui->findElementById(id));
+    }, py::arg("id"), py::return_value_policy::reference);
+    document.def("find_panel", [](const String& id) -> UIPanel* {
+        auto* ui = GetUI();
+        if (!ui) return nullptr;
+        return dynamic_cast<UIPanel*>(ui->findElementById(id));
+    }, py::arg("id"), py::return_value_policy::reference);
+    document.def("create_element", [](const String& type, const String& id, const String& parent_id) -> UIElement* {
+        auto* ui = GetUI();
+        return ui ? ui->createElement(type, id, parent_id) : nullptr;
+    }, py::arg("type"), py::arg("id"), py::arg("parent_id") = String(), py::return_value_policy::reference);
+    document.def("remove_element", [](const String& id) {
+        auto* ui = GetUI();
+        return ui ? ui->removeElement(id) : false;
+    }, py::arg("id"));
 }
 
 } // namespace dodoe::py_bindings

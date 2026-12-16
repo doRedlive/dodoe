@@ -16,11 +16,13 @@ namespace dodoe::py_bindings {
 
     void RegisterAll(py::module_& dodoe_module) {
         RegisterCore(dodoe_module);
-        RegisterUI(dodoe_module);
         RegisterResource(dodoe_module);
         RegisterEntity(dodoe_module);
-        RegisterWorld(dodoe_module);
         RegisterGeneratedComponents(dodoe_module);
+        RegisterUI(dodoe_module);
+        RegisterWorld(dodoe_module);
+        RegisterPhysics(dodoe_module);
+        RegisterTilemap(dodoe_module);
     }
 
 } // namespace dodoe::py_bindings

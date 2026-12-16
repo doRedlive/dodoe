@@ -4,23 +4,29 @@
 
 #include "runtime/function/world/components.h"
 #include "runtime/function/world/entity.h"
+#include "runtime/function/script/tooling/py_bindings_custom.h"
 
 namespace dodoe::py_bindings {
 
 void RegisterGeneratedComponents(py::module_& m) {
 {{#class_defines}}
-    py::class_<{{class_name}}>(m, "{{class_name}}")
-        .def(py::init<>())
+    {
+    py::class_<{{class_name}}> cls(m, "{{class_name}}");
+    cls.def(py::init<>())
 {{#field_defines}}
+{{#py_bindable}}
 {{#py_property}}        .def_property("{{field_name}}", &{{class_name}}::{{getter_name}}, &{{class_name}}::{{setter_name}})
 {{/py_property}}
 {{^py_property}}        .def_readwrite("{{field_name}}", &{{class_name}}::{{field_name}})
 {{/py_property}}
+{{/py_bindable}}
 {{/field_defines}}
         ;
 
-    RegisterComponentType<{{class_name}}>("{{class_name}}");
+    CustomizeComponentBinding(cls);
 
+    RegisterComponentType<{{class_name}}>("{{class_name}}");
+    }
 {{/class_defines}}
 }
 

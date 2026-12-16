@@ -16,6 +16,12 @@
 
 `ScriptEngine` 负责应用程序集的构建、加载、卸载和 source fingerprint。`ScriptRuntime` 维护 managed type、实例、field data、lifecycle 调用、snapshot 与 restore。
 
+## Tooling（Python）
+
+`ToolInterpreter` 通过 pybind11 内嵌 Python 3.13（`DODOE_PYTHON_ENABLED`，默认开启），初始化时导入内嵌模块 `dodoe`。编辑器命令 `script.execute path=<file>`（同样可通过 MCP 调用）用于执行 Python 脚本。构建时 CMake 会把 `engine/external/python` 下的 DLL、`Lib/`、`DLLs/` 复制到输出目录。
+
+Python 模块 `dodoe` 提供的运行时能力与 C# 脚本侧对齐：`Object`/`Resources`/`FilePath`（Texture2D、TextureCubemap、Sprite、Material、Mesh、AudioClip、Anim2DClip、AnimatorController、Tileset、Prefab）、`World`/`Scene`/`Entity`（增删改查、层级、激活、场景加载异步 token、保存、模型/预制体导入导出、层级 dump）、组件字段与 `PPtr`/UUID 引用属性、`Time`/`Debug`/`Input`（含事件订阅）、`Physics2D`（射线/盒投射、重叠、碰撞事件、碰撞距离、忽略碰撞）、`Tilemap`（数据/瓦片集/图层设置）、`UI`（元素树、查找/创建/删除、回调与状态轮询、UIDocument）。
+
 ## Native Bridge
 
 `ScriptGlue` 注册 native component、World、Entity、Scene、Input、Time、Resource、Render、UI 等函数。`native_host` 定义 native host 与托管程序集调用边界。

@@ -104,6 +104,11 @@ namespace Generator
 
         static bool isObjectType(const std::string& t) { return t.find("PPtr<") == 0; }
 
+        static bool isPyBindable(const std::string& t)
+        {
+            return !isObjectType(t) && t != "UUID";
+        }
+
         static bool hasDirtyField(const std::shared_ptr<Class>& class_temp)
         {
             for (const auto& field : class_temp->m_fields) {
@@ -593,6 +598,7 @@ namespace Generator
                 fd.set("field_name_cs", info.field_name_cs);
                 fd.set("field_type_cs", info.field_type_cs);
                 fd.set("py_property", class_temp->getClassName() == "TransformComponent");
+                fd.set("py_bindable", isPyBindable(info.field_type_cpp));
                 fd.set("getter_name", "get" + info.field_name_cs);
                 fd.set("setter_name", "set" + info.field_name_cs);
                 fd.set("getter_body", info.cs_proxy_getter);
