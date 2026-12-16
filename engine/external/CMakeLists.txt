@@ -190,7 +190,16 @@ if(NOT TARGET cutie)
     endif()
 endif()
 
-option(DODOE_PYTHON_ENABLED "Enable Python scripting support (pybind11)" ON)
+if(DODOE_LUA_ENABLED)
+    if(NOT TARGET DodoeLua::Lua)
+        include(lua.cmake)
+    endif()
+    if(NOT TARGET sol2::sol2)
+        include(sol2.cmake)
+    endif()
+endif()
+
+option(DODOE_PYTHON_ENABLED "Enable Python scripting support (pybind11)" OFF)
 
 if(DODOE_PYTHON_ENABLED)
     if(NOT TARGET pybind11::pybind11)

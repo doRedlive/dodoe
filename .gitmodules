@@ -25,3 +25,9 @@
 [submodule "engine/external/qt-ads"]
 	path = engine/external/qt-ads
 	url = https://github.com/githubuser0xFFFF/Qt-Advanced-Docking-System.git
+[submodule "engine/external/lua"]
+	path = engine/external/lua
+	url = https://github.com/lua/lua.git
+[submodule "engine/external/sol2"]
+	path = engine/external/sol2
+	url = https://github.com/ThePhD/sol2.git

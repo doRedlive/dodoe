@@ -60,6 +60,12 @@ target_link_libraries(${TARGET_NAME} PUBLIC DodoeNewDelete)
 target_sources(${TARGET_NAME} PRIVATE
     ${ENGINE_ROOT_DIR}/src/_generated/script/py_bindings_components.generated.cpp
 )
+if(DODOE_LUA_ENABLED AND DODOE_CODEGEN)
+    set(DODOE_LUA_COMPONENT_BINDINGS ${ENGINE_ROOT_DIR}/src/_generated/script/lua_bindings_components.generated.cpp)
+    set_source_files_properties(${DODOE_LUA_COMPONENT_BINDINGS} PROPERTIES GENERATED TRUE)
+    target_sources(${TARGET_NAME} PRIVATE ${DODOE_LUA_COMPONENT_BINDINGS})
+    target_compile_definitions(${TARGET_NAME} PRIVATE DODOE_LUA_COMPONENT_BINDINGS_GENERATED)
+endif()
 target_compile_definitions(${TARGET_NAME} PRIVATE DODOE_BUILD_DLL)
 
 include(${ENGINE_ROOT_DIR}/scripts/cmake/DodoeBigObj.cmake)
@@ -127,6 +133,11 @@ target_link_libraries(${TARGET_NAME}
         PUBLIC spirv-cross-reflect
         PUBLIC audio
 )
+
+if(DODOE_LUA_ENABLED)
+    target_link_libraries(${TARGET_NAME} PRIVATE DodoeLua::Lua sol2::sol2)
+    target_compile_definitions(${TARGET_NAME} PUBLIC DODOE_LUA_ENABLED)
+endif()
 
 if(DODOE_PYTHON_ENABLED)
     target_link_libraries(${TARGET_NAME} PRIVATE pybind11::embed)

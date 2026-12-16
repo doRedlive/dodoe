@@ -3,6 +3,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/scripts/cmake/DodoeCommon.cmake)
 
 option(DODOE_EDITOR "Build the Cakery editor" ON)
 option(DODOE_SCRIPTING "Enable C# scripting (scriptcore, GreenCake, nethost)" ON)
+option(DODOE_LUA_ENABLED "Enable Lua 5.4 scripting extension" ON)
 option(DODOE_CODEGEN "Run reflection/script codegen (DodoeParser + DodoePreCompile)" ON)
 
 if(DODOE_EDITOR)
