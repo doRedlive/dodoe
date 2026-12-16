@@ -47,7 +47,7 @@ namespace dodoe {
 
         template <typename T>
         void RegisterResourceType(sol::state_view lua,
-                                  sol::table resources,
+                                  sol::usertype<LuaResourceManagerHandle>& manager_type,
                                   const char* lua_type_name,
                                   const char* loader_name) {
             using Ref = LuaResourceRef<T>;
@@ -146,7 +146,7 @@ namespace dodoe {
                     return clip ? clip->getChannelCount() : 0u;
                 });
             }
-            resources.set_function(loader_name, [lua](const std::string& path) {
+            manager_type.set_function(loader_name, [lua](const LuaResourceManagerHandle&, const std::string& path) {
                 return LoadResource<T>(lua, path);
             });
         }
@@ -154,21 +154,27 @@ namespace dodoe {
     } // namespace
 
     void RegisterLuaResourceBindings(sol::state_view lua, sol::table dodoe_api) {
-        sol::table resources = lua.create_table();
-        RegisterResourceType<Texture2D>(lua, resources, "Texture2D", "loadTexture2D");
-        RegisterResourceType<TextureCubemap>(lua, resources, "TextureCubemap", "loadTextureCubemap");
-        RegisterResourceType<Sprite>(lua, resources, "Sprite", "loadSprite");
-        RegisterResourceType<Material>(lua, resources, "Material", "loadMaterial");
-        RegisterResourceType<Mesh>(lua, resources, "Mesh", "loadMesh");
-        RegisterResourceType<AudioClip>(lua, resources, "AudioClip", "loadAudioClip");
-        RegisterResourceType<Anim2DClip>(lua, resources, "Anim2DClip", "loadAnim2DClip");
-        RegisterResourceType<Skeleton>(lua, resources, "Skeleton", "loadSkeleton");
-        RegisterResourceType<AnimClip>(lua, resources, "AnimClip", "loadAnimClip");
-        RegisterResourceType<AnimatorController>(lua, resources, "AnimatorController", "loadAnimatorController");
-        RegisterResourceType<Tileset>(lua, resources, "Tileset", "loadTileset");
-        RegisterResourceType<Prefab>(lua, resources, "Prefab", "loadPrefab");
-        RegisterResourceType<UIDocument>(lua, resources, "UIDocument", "loadUIDocument");
-        dodoe_api.set("resources", resources);
+        sol::usertype<LuaResourceManagerHandle> manager_type = lua.new_usertype<LuaResourceManagerHandle>(
+            "ResourceManager", sol::no_constructor,
+            "isValid", [](const LuaResourceManagerHandle& handle) {
+                return handle.manager == &ResourceManager::Self();
+            });
+        RegisterResourceType<Texture2D>(lua, manager_type, "Texture2D", "loadTexture2D");
+        RegisterResourceType<TextureCubemap>(lua, manager_type, "TextureCubemap", "loadTextureCubemap");
+        RegisterResourceType<Sprite>(lua, manager_type, "Sprite", "loadSprite");
+        RegisterResourceType<Material>(lua, manager_type, "Material", "loadMaterial");
+        RegisterResourceType<Mesh>(lua, manager_type, "Mesh", "loadMesh");
+        RegisterResourceType<AudioClip>(lua, manager_type, "AudioClip", "loadAudioClip");
+        RegisterResourceType<Anim2DClip>(lua, manager_type, "Anim2DClip", "loadAnim2DClip");
+        RegisterResourceType<Skeleton>(lua, manager_type, "Skeleton", "loadSkeleton");
+        RegisterResourceType<AnimClip>(lua, manager_type, "AnimClip", "loadAnimClip");
+        RegisterResourceType<AnimatorController>(lua, manager_type, "AnimatorController", "loadAnimatorController");
+        RegisterResourceType<Tileset>(lua, manager_type, "Tileset", "loadTileset");
+        RegisterResourceType<Prefab>(lua, manager_type, "Prefab", "loadPrefab");
+        RegisterResourceType<UIDocument>(lua, manager_type, "UIDocument", "loadUIDocument");
+        dodoe_api.set_function("getResourceManager", [lua]() -> sol::object {
+            return sol::make_object(lua, LuaResourceManagerHandle{&ResourceManager::Self()});
+        });
     }
 
 } // namespace dodoe

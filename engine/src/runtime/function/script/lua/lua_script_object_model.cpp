@@ -53,22 +53,6 @@ namespace dodoe {
 
             dodoe.GameObject = GameObject
 
-            local nativeFindEntityByName = dodoe.scene.findEntityByName
-            local nativeFindEntityByTag = dodoe.scene.findEntityByTag
-            local nativeCreateEntity = dodoe.scene.createEntity
-
-            function dodoe.scene.findEntityByName(name)
-                return GameObject.new(nativeFindEntityByName(name))
-            end
-
-            function dodoe.scene.findEntityByTag(tag)
-                return GameObject.new(nativeFindEntityByTag(tag))
-            end
-
-            function dodoe.scene.createEntity(name)
-                return GameObject.new(nativeCreateEntity(name))
-            end
-
             ScriptBehaviour = {}
             ScriptBehaviour.__index = ScriptBehaviour
 

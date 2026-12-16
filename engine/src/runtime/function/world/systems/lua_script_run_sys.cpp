@@ -356,11 +356,9 @@ namespace dodoe {
         sol::object callback_object = instance.script[callback_name];
         if (callback_object.get_type() != sol::type::function) return;
         sol::protected_function callback = callback_object.as<sol::protected_function>();
-        sol::object game_object = instance.script["gameObject"];
-        sol::table context = m_bindings.createContext(&game_object);
         sol::protected_function_result result = pass_dt
-            ? callback(instance.script, context, dt)
-            : callback(instance.script, context);
+            ? callback(instance.script, dt)
+            : callback(instance.script);
         if (!result.valid()) {
             sol::error error = result;
             DO_ERROR("Lua script '{}' callback '{}' failed:\n{}",

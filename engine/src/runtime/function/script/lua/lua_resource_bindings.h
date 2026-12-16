@@ -11,6 +11,12 @@
 
 namespace dodoe {
 
+    class ResourceManager;
+
+    struct LuaResourceManagerHandle {
+        ResourceManager* manager{nullptr};
+    };
+
     struct LuaResourceRefBase {
         ObjectHandle handle{};
 

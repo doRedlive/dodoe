@@ -32,6 +32,9 @@ namespace dodoe {
         });
 
         registerSceneBindings(lua, dodoe_api);
+        registerTimeBindings(lua, dodoe_api);
+        registerWindowBindings(lua, dodoe_api);
+        registerInputBindings(lua, dodoe_api);
         registerComponentBindings(lua, dodoe_api);
 
         RegisterLuaScriptObjectModel(lua);
@@ -42,10 +45,11 @@ namespace dodoe {
     }
 
     void LuaScriptBindings::releaseState() {
-        m_state = nullptr;
 #if defined(DODOE_LUA_ENABLED)
+        clearInputSubscriptions();
         m_component_getters.clear();
 #endif
+        m_state = nullptr;
     }
 
     bool IsLuaEntityAlive(const Entity& entity) {
@@ -56,18 +60,25 @@ namespace dodoe {
     }
 
 #if defined(DODOE_LUA_ENABLED)
-    sol::table LuaScriptBindings::createContext(const sol::object* game_object) {
+    sol::object LuaScriptBindings::wrapEntity(const Entity& entity) const {
         sol::state_view lua(m_state);
-        sol::table context = lua.create_table();
-        sol::table dodoe_api = lua["dodoe"];
-        context.set("apiVersion", 1);
-        context.set("dodoe", dodoe_api);
-        context.set("scene", dodoe_api["scene"]);
-        if (game_object && game_object->get_type() != sol::type::lua_nil &&
-            game_object->get_type() != sol::type::none) {
-            context.set("gameObject", *game_object);
+        if (!IsLuaEntityAlive(entity)) {
+            return sol::make_object(lua, sol::lua_nil);
         }
-        return context;
+        sol::table dodoe_api = lua["dodoe"];
+        sol::object game_object_class = dodoe_api["GameObject"];
+        if (game_object_class.get_type() == sol::type::table) {
+            sol::table game_object_table = game_object_class.as<sol::table>();
+            sol::object constructor_object = game_object_table["new"];
+            if (constructor_object.get_type() == sol::type::function) {
+                sol::protected_function constructor = constructor_object.as<sol::protected_function>();
+                sol::protected_function_result result = constructor(entity);
+                if (result.valid()) {
+                    return result.get<sol::object>();
+                }
+            }
+        }
+        return sol::make_object(lua, entity);
     }
 
     sol::object LuaScriptBindings::getComponent(const Entity& entity, const ComponentType& type) const {

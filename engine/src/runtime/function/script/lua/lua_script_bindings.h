@@ -14,8 +14,39 @@ struct lua_State;
 namespace dodoe {
 
     class Scene;
+    class World;
+    class TimeSystem;
+    class WindowManager;
+    class Window;
+    class InputManager;
 
     [[nodiscard]] bool IsLuaEntityAlive(const Entity& entity);
+
+    struct LuaWorldHandle {
+        World* world{nullptr};
+    };
+
+    struct LuaSceneHandle {
+        World* world{nullptr};
+        Scene* scene{nullptr};
+    };
+
+    struct LuaTimeSystemHandle {
+        TimeSystem* time{nullptr};
+    };
+
+    struct LuaWindowManagerHandle {
+        WindowManager* manager{nullptr};
+    };
+
+    struct LuaWindowHandle {
+        WindowManager* manager{nullptr};
+        Window* window{nullptr};
+    };
+
+    struct LuaInputManagerHandle {
+        InputManager* manager{nullptr};
+    };
 
     class LuaScriptBindings {
     public:
@@ -42,8 +73,6 @@ namespace dodoe {
         void releaseState();
 
 #if defined(DODOE_LUA_ENABLED)
-        [[nodiscard]] sol::table createContext(const sol::object* game_object = nullptr);
-
         template <typename T>
         void registerComponentType(sol::table& components, const String& name) {
             m_component_getters.insert_or_assign(name, [this](const Entity& entity) {
@@ -64,10 +93,11 @@ namespace dodoe {
         void registerEntityBindings(sol::state_view lua);
         void registerComponentBindings(sol::state_view lua, sol::table dodoe_api);
         void registerSceneBindings(sol::state_view lua, sol::table dodoe_api);
-        [[nodiscard]] Scene* getActiveScene() const;
-        [[nodiscard]] sol::object findEntityByName(const String& name);
-        [[nodiscard]] sol::object findEntityByTag(const String& tag);
-        [[nodiscard]] sol::object createEntity(const String& name);
+        void registerTimeBindings(sol::state_view lua, sol::table dodoe_api);
+        void registerWindowBindings(sol::state_view lua, sol::table dodoe_api);
+        void registerInputBindings(sol::state_view lua, sol::table dodoe_api);
+        void clearInputSubscriptions();
+        [[nodiscard]] sol::object wrapEntity(const Entity& entity) const;
         [[nodiscard]] sol::object getComponent(const Entity& entity, const ComponentType& type) const;
 #endif
         void log(const String& message) const;
@@ -77,6 +107,7 @@ namespace dodoe {
         lua_State* m_state{nullptr};
 #if defined(DODOE_LUA_ENABLED)
         UnorderedMap<String, ComponentGetter> m_component_getters{};
+        UnorderedSet<UInt64> m_input_subscriptions{};
 #endif
     };
 

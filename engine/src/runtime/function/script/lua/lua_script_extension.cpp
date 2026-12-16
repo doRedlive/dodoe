@@ -160,9 +160,8 @@ namespace dodoe {
         if (callback_object.get_type() == sol::type::lua_nil) return true;
         if (callback_object.get_type() != sol::type::function) return false;
 
-        sol::table context = m_bindings.createContext();
         sol::protected_function callback = callback_object.as<sol::protected_function>();
-        sol::protected_function_result result = pass_dt ? callback(context, dt) : callback(context);
+        sol::protected_function_result result = pass_dt ? callback(dt) : callback();
         if (!result.valid()) {
             sol::error script_error = result;
             DO_ERROR("Lua main callback '{}' failed:\n{}", callback_name, script_error.what());
