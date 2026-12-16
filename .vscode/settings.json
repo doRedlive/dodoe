@@ -2,9 +2,6 @@
   "cmake.configurePreset": "msvc-editor-debug",
   "cmake.buildPreset": "msvc-editor-debug",
   "cmake.configureOnOpen": true,
-  // C# scripts are compiled by Dodoe into this generated project. Point the
-  // language service at it so IntelliSense can resolve GreenCake types.
-  "dotnet.defaultSolution": "${workspaceFolder}/DodoeScripts.sln",
   "files.exclude": {
     "**/obj": true
   },
