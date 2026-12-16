@@ -65,14 +65,12 @@ namespace dodoe {
             return false;
         }
 
-        if (!component.texture.get() && component.texture.getObjectID().isValid()) {
-            (void)ResourceManager::Self().loadObject<Texture2D>(component.texture.getObjectID());
-        }
+        const ObjectHandle texture_handle = ResourceManager::Self().getObject<Texture2D>(component.texture.getObjectID());
 
         auto render_object = create_scope<DecalRenderObject>();
         render_object->setUUID(id.id);
         render_object->setWorldTransform(transform.world_matrix);
-        render_object->setTexture(component.texture);
+        render_object->setTexture(texture_handle);
         render_object->setTint(component.tint);
         render_object->setOpacity(component.opacity);
         render_object->setProjectionDepth(component.projection_depth);

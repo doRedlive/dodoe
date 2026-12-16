@@ -65,16 +65,13 @@ namespace dodoe {
         auto sprite_object = create_scope<SpriteRenderObject>();
         sprite_object->setUUID(id.id);
 
-        Sprite* resolved = sr.sprite.get();
-        if (!resolved && sr.sprite.getObjectID().isValid()) {
-            resolved = ResourceManager::Self().loadObject<Sprite>(sr.sprite.getObjectID());
-        }
-        if (resolved && String(resolved->getObjectTypeName()) != "Sprite") {
-            resolved = nullptr;
-        }
+        const ObjectHandle sprite_handle = sr.animation_sprite_override.isValid()
+            ? sr.animation_sprite_override
+            : ResourceManager::Self().getObject<Sprite>(sr.sprite.getObjectID());
+        Sprite* resolved = sprite_handle.getAs<Sprite>();
 
         if (resolved) {
-            sprite_object->setSprite(PPtr<Sprite>(resolved));
+            sprite_object->setSprite(sprite_handle);
             const Vector2f natural = computeSpriteNaturalSize(resolved);
             Matrix4f world = Math::Scale(transform.world_matrix, Vector3f(natural.x, natural.y, 1.0f));
             sprite_object->setWorldTransform(world);

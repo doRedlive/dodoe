@@ -154,8 +154,8 @@ namespace dodoe {
             auto& mc = root_entity.addComponent<MeshRendererComponent>();
             mc.mesh = PPtr<Mesh>(mesh);
             mc.section_index = 0;
-            if (mesh->getSkeleton().isValid()) {
-                mc.skeleton = mesh->getSkeleton();
+            if (mesh->getSkeletonPtr().isValid()) {
+                mc.skeleton = mesh->getSkeletonPtr();
             }
             mc.dirty = true;
             return;
@@ -181,8 +181,8 @@ namespace dodoe {
                 auto& mc = node_entity.addComponent<MeshRendererComponent>();
                 mc.mesh = PPtr<Mesh>(mesh);
                 mc.section_index = node.mesh_section_index;
-                if (mesh->getSkeleton().isValid()) {
-                    mc.skeleton = mesh->getSkeleton();
+                if (mesh->getSkeletonPtr().isValid()) {
+                    mc.skeleton = mesh->getSkeletonPtr();
                 }
                 mc.dirty = true;
             }

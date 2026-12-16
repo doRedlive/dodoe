@@ -97,9 +97,9 @@ namespace dodoe {
             m_bounds_extents = extents;
         }
 
-        void setSprite(const PPtr<Sprite>& sprite);
+        void setSprite(const ObjectHandle& sprite);
         void setAtlasIndex(UInt32 index) { m_atlas_index = index; }
-        void setBatchAtlases(DynamicArray<PPtr<Texture2D>> atlases) { m_batch_atlases = std::move(atlases); }
+        void setBatchAtlases(DynamicArray<ObjectHandle> atlases) { m_batch_atlases = std::move(atlases); }
         void setUVRect(Float min_x, Float min_y, Float max_x, Float max_y);
 
         [[nodiscard]] RenderId getId() const { return m_id; }
@@ -114,7 +114,7 @@ namespace dodoe {
         [[nodiscard]] UInt32 getMaterialId() const { return m_material_id; }
         [[nodiscard]] UInt32 getFlags() const { return m_flags; }
         [[nodiscard]] Float getShapeParam() const { return m_shape_param; }
-        [[nodiscard]] const PPtr<Sprite>& getSprite() const { return m_sprite; }
+        [[nodiscard]] const ObjectHandle& getSprite() const { return m_sprite; }
         [[nodiscard]] UInt32 getAtlasIndex() const { return m_atlas_index; }
         [[nodiscard]] Float getUVMinX() const { return m_uv_min_x; }
         [[nodiscard]] Float getUVMinY() const { return m_uv_min_y; }
@@ -124,7 +124,7 @@ namespace dodoe {
 
         [[nodiscard]] Bool hasInstances() const { return m_instances != nullptr; }
         [[nodiscard]] const DynamicArray<SpriteInstance>& getInstances() const { return *m_instances; }
-        [[nodiscard]] const DynamicArray<PPtr<Texture2D>>& getBatchAtlases() const { return m_batch_atlases; }
+        [[nodiscard]] const DynamicArray<ObjectHandle>& getBatchAtlases() const { return m_batch_atlases; }
         [[nodiscard]] const Vector3f& getBoundsCenter() const { return m_bounds_center; }
         [[nodiscard]] const Vector3f& getBoundsExtents() const { return m_bounds_extents; }
 
@@ -143,7 +143,7 @@ namespace dodoe {
         UInt32 m_material_id{0};
         UInt32 m_flags{0};
         Float m_shape_param{0.0f};
-        PPtr<Sprite> m_sprite{};
+        ObjectHandle m_sprite{};
         Float m_uv_min_x{0.0f};
         Float m_uv_min_y{0.0f};
         Float m_uv_max_x{1.0f};
@@ -153,7 +153,7 @@ namespace dodoe {
 
         // 批量模式数据（Scope 间接持有，单 sprite 场景零开销）
         Scope<DynamicArray<SpriteInstance>> m_instances{};
-        DynamicArray<PPtr<Texture2D>> m_batch_atlases{};
+        DynamicArray<ObjectHandle> m_batch_atlases{};
         Vector3f m_bounds_center{0.0f};
         Vector3f m_bounds_extents{0.0f};
     };

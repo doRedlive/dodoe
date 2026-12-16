@@ -110,9 +110,10 @@ namespace dodoe {
 
     DynamicArray<MeshBatch> FoliageRenderObject::buildMeshBatches(
         const RenderId primitive_id,
-        const DynamicArray<PPtr<Material>>& resolved_materials,
+        const DynamicArray<ObjectHandle>& resolved_materials,
         const UInt32 first_instance) const
     {
+        (void)resolved_materials;
         const auto* lod = activeLOD();
         if (m_instances.empty() || !lod || !lod->isValid()) {
             return {};

@@ -8,6 +8,7 @@
 #include "runtime/function/render/render_service/shared_render_service.h"
 #include "runtime/function/render/mesh_draw/mesh.h"
 #include "runtime/function/render/texture/texture.h"
+#include "runtime/function/render/material/material.h"
 #include "runtime/function/render/material/material_system.h"
 #include "runtime/resource/asset/asset_manager.h"
 #include "runtime/resource/resource_manager.h"
@@ -418,45 +419,23 @@ namespace dodoe {
                     static_cast<UInt64>(info.getId().value()), batches.size());
         }
 
-        auto resolveTexture = [&](const PPtr<Texture2D>& texture_ptr) -> Texture2D* {
-            if (Texture2D* tex = texture_ptr.get()) {
-                return tex;
-            }
-            const ObjectID& object_id = texture_ptr.getObjectID();
-            if (object_id.isValid()) {
-                Texture2D* tex = ResourceManager::Self().loadObject<Texture2D>(object_id);
-                if (!tex) {
-                    DO_WARN("RenderScene: texture asset not loadable (asset_id={}, local_id={})",
-                            static_cast<UInt64>(object_id.asset_id), object_id.local_id);
-                }
-                return tex;
-            }
-            DO_DEBUG("RenderScene: empty texture reference on material slot");
-            return nullptr;
-        };
-
         for (Size_t i = 0; i < batches.size(); i++) {
             auto& batch = batches[i];
             if (batch.getMaterialInstance()) {
                 used_instances.insert(batch.getMaterialInstance()->desc.name);
                 continue;
             }
-            const PPtr<Material>& material_ptr = i < materials.size() ? materials[i] : PPtr<Material>{};
-            Material* material = material_ptr.get();
-            if (!material && material_ptr.getObjectID().isValid()) {
-                const ObjectID& object_id = material_ptr.getObjectID();
-                material = ResourceManager::Self().loadObject<Material>(object_id);
-            }
+            const ObjectHandle material_handle = i < materials.size() ? materials[i] : ObjectHandle{};
+            Material* material = material_handle.getAs<Material>();
 
             UnorderedMap<String, MaterialParamValue> overrides;
-            auto addTex = [&](const String& name, const PPtr<Texture2D>& texture_ptr) {
-                if (Texture2D* tex = resolveTexture(texture_ptr)) {
+            auto addTex = [&](const String& name, const ObjectHandle& texture_handle) {
+                if (Texture2D* tex = texture_handle.getAs<Texture2D>()) {
                     MaterialParamValue val{};
                     val.texture = tex;
                     overrides[name] = val;
-                } else if (texture_ptr.isValid()) {
-                    DO_WARN("RenderScene: texture resolve failed for '{}' (asset_id={})",
-                            name, static_cast<UInt64>(texture_ptr.getObjectID().asset_id));
+                } else if (texture_handle.isAssigned()) {
+                    DO_WARN("RenderScene: texture resolve failed for '{}'", name);
                 }
             };
             auto addFloat = [&](const String& name, Float value) {
@@ -480,9 +459,8 @@ namespace dodoe {
                 addFloat("roughness", material->getRoughness());
                 const Vector3f& emissive = material->getEmissive();
                 addVec3("emissive", emissive.x, emissive.y, emissive.z);
-            } else if (material_ptr.isValid()) {
-                DO_WARN("RenderScene: material resolve failed (asset_id={})",
-                        static_cast<UInt64>(material_ptr.getObjectID().asset_id));
+            } else if (material_handle.isAssigned()) {
+                DO_WARN("RenderScene: material resolve failed");
             }
 
             String instance_name = String(fmt::format("Mat_{}_{}", info.getId().value(), i));
@@ -847,9 +825,9 @@ namespace dodoe {
     UInt32 RenderScene::resolveSpriteAtlasIndex(const SpriteSceneInfo& info) const {
         auto* texture_manager = getTextureManager();
         if (!texture_manager) { return 0; }
-        const auto* sprite = info.getSprite().get();
+        const auto* sprite = info.getSprite().getAs<Sprite>();
         if (!sprite) { return 0; }
-        return texture_manager->resolveAtlasIndex(sprite->getTexture().get());
+        return texture_manager->resolveAtlasIndex(sprite->getTexture().getAs<Texture2D>());
     }
 
     void RenderScene::syncSpriteGpuScene(const RenderSceneDelta& delta) {

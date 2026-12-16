@@ -25,9 +25,9 @@ namespace dodoe {
         }
     }
 
-    void SpriteSceneInfo::setSprite(const PPtr<Sprite>& sprite) {
+    void SpriteSceneInfo::setSprite(const ObjectHandle& sprite) {
         m_sprite = sprite;
-        if (auto* sp = sprite.get()) {
+        if (const auto* sp = sprite.getAs<Sprite>()) {
             m_atlas_index = sp->getAtlasIndex();
             m_uv_min_x = sp->getUVMinX();
             m_uv_min_y = sp->getUVMinY();

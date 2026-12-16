@@ -553,8 +553,8 @@ namespace dodoe {
             "Base Color", "Normal", "Metallic Roughness", "Emissive"
         };
         const std::array<const PPtr<Texture2D>*, 4> texture_slots = {
-            &material->getBaseColorTexture(), &material->getNormalTexture(),
-            &material->getMetallicRoughnessTexture(), &material->getEmissiveTexture()
+            &material->getBaseColorTexturePtr(), &material->getNormalTexturePtr(),
+            &material->getMetallicRoughnessTexturePtr(), &material->getEmissiveTexturePtr()
         };
         for (Size_t slot = 0; slot < texture_slots.size(); ++slot) {
             const Texture2D* texture = texture_slots[slot]->get();

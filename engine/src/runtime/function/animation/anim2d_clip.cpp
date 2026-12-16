@@ -4,7 +4,9 @@
 
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/common.h"
+#include "runtime/function/render/pixel2d/sprite.h"
 #include "runtime/resource/asset/types/anim2d_clip_asset.h"
+#include "runtime/resource/resource_manager.h"
 
 #include <fstream>
 #include <sstream>
@@ -132,6 +134,13 @@ namespace dodoe {
         raw->setLoop(asset.getLoop());
         raw->setFrameMs(asset.getFrameMs());
         raw->setName(asset.getName());
+        for (const AnimFrame2D& frame : raw->getFrames()) {
+            const ObjectID texture_id = frame.texture.getObjectID();
+            if (!texture_id.isValid()) {
+                continue;
+            }
+            (void)ResourceManager::Self().loadObject<Sprite>(ObjectID{texture_id.asset_id, 0});
+        }
         const InstanceID instance_id = raw->getInstanceID();
         s_anim2d_clip_cache.emplace(instance_id, std::move(clip));
         return raw;

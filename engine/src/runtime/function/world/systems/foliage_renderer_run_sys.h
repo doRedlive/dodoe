@@ -24,7 +24,7 @@ namespace dodoe {
 
         [[nodiscard]] bool needsObjectSync(Entity entity) const;
         [[nodiscard]] static Matrix4f buildWorldMatrix(const TransformComponent& transform);
-        [[nodiscard]] static Scope<PrimitiveRenderObject> buildRenderObject(const FoliageRendererComponent& component);
+        [[nodiscard]] static Scope<PrimitiveRenderObject> buildRenderObject(const FoliageRendererComponent& component, const Mesh* resolved_mesh);
     };
 
 } // dodoe

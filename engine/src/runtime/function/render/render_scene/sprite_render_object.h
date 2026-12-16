@@ -13,7 +13,7 @@ namespace dodoe {
 
     class SpriteRenderObject : public RenderObject {
     private:
-        PPtr<Sprite> m_sprite{};
+        ObjectHandle m_sprite{};
         Float m_uv_min_x{0.0f};
         Float m_uv_min_y{0.0f};
         Float m_uv_max_x{1.0f};
@@ -29,7 +29,7 @@ namespace dodoe {
         Bool m_cast_shadow{false};
 
         DynamicArray<SpriteInstance> m_batch_instances{};
-        DynamicArray<PPtr<Texture2D>> m_batch_atlases{};
+        DynamicArray<ObjectHandle> m_batch_atlases{};
         Vector3f m_bounds_center{0.0f};
         Vector3f m_bounds_extents{0.0f};
         Float m_position_z{0.0f};
@@ -38,9 +38,9 @@ namespace dodoe {
     public:
         SpriteRenderObject() = default;
 
-        void setSprite(const PPtr<Sprite>& sprite) {
+        void setSprite(const ObjectHandle& sprite) {
             m_sprite = sprite;
-            if (auto* sp = sprite.get()) {
+            if (const auto* sp = sprite.getAs<Sprite>()) {
                 m_atlas_index = sp->getAtlasIndex();
                 m_uv_min_x = sp->getUVMinX();
                 m_uv_min_y = sp->getUVMinY();
@@ -49,8 +49,8 @@ namespace dodoe {
             }
         }
         void setAtlasIndex(UInt32 index) { m_atlas_index = index; }
-        void setBatchAtlases(DynamicArray<PPtr<Texture2D>> atlases) { m_batch_atlases = std::move(atlases); }
-        [[nodiscard]] const DynamicArray<PPtr<Texture2D>>& getBatchAtlases() const { return m_batch_atlases; }
+        void setBatchAtlases(DynamicArray<ObjectHandle> atlases) { m_batch_atlases = std::move(atlases); }
+        [[nodiscard]] const DynamicArray<ObjectHandle>& getBatchAtlases() const { return m_batch_atlases; }
         void setUVRect(Float min_x, Float min_y, Float max_x, Float max_y) {
             m_uv_min_x = min_x; m_uv_min_y = min_y;
             m_uv_max_x = max_x; m_uv_max_y = max_y;
@@ -74,7 +74,7 @@ namespace dodoe {
         void setPositionZ(Float position_z) { m_position_z = position_z; }
         void setShapeParam(Float shape_param) { m_shape_param = shape_param; }
 
-        [[nodiscard]] const PPtr<Sprite>& getSprite() const { return m_sprite; }
+        [[nodiscard]] const ObjectHandle& getSprite() const { return m_sprite; }
         [[nodiscard]] UInt32 getAtlasIndex() const { return m_atlas_index; }
         [[nodiscard]] Float getUVMinX() const { return m_uv_min_x; }
         [[nodiscard]] Float getUVMinY() const { return m_uv_min_y; }

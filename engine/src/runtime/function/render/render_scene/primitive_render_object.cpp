@@ -65,8 +65,8 @@ namespace dodoe {
         return dirty_flags;
     }
 
-    DynamicArray<PPtr<Material>> PrimitiveRenderObject::resolveMaterials() const {
-        DynamicArray<PPtr<Material>> materials{};
+    DynamicArray<ObjectHandle> PrimitiveRenderObject::resolveMaterials() const {
+        DynamicArray<ObjectHandle> materials{};
         const auto* lod = activeLOD();
         if (!lod) {
             return materials;
@@ -78,8 +78,8 @@ namespace dodoe {
                 continue;
             }
 
-            PPtr<Material> material = lod->sub_meshes[section_index].material;
-            const auto& override_material = section_index < m_override_materials.size() ? m_override_materials[section_index] : PPtr<Material>{};
+            ObjectHandle material = lod->sub_meshes[section_index].material;
+            const auto& override_material = section_index < m_override_materials.size() ? m_override_materials[section_index] : ObjectHandle{};
             if (override_material.isValid()) {
                 material = override_material;
             }
@@ -88,7 +88,7 @@ namespace dodoe {
         return materials;
     }
 
-    DynamicArray<SubMesh> PrimitiveRenderObject::buildSections(const DynamicArray<PPtr<Material>>& resolved_materials) const {
+    DynamicArray<SubMesh> PrimitiveRenderObject::buildSections(const DynamicArray<ObjectHandle>& resolved_materials) const {
         DynamicArray<SubMesh> sections{};
         const auto* lod = activeLOD();
         if (!lod) {
@@ -119,9 +119,10 @@ namespace dodoe {
 
     DynamicArray<MeshBatch> PrimitiveRenderObject::buildMeshBatches(
         const RenderId primitive_id,
-        const DynamicArray<PPtr<Material>>& resolved_materials,
+        const DynamicArray<ObjectHandle>& resolved_materials,
         const UInt32 first_instance) const
     {
+        (void)resolved_materials;
         DynamicArray<MeshBatch> mesh_batches{};
         const auto* lod = activeLOD();
         if (!lod || !lod->isValid()) {

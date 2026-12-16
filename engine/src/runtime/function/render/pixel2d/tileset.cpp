@@ -4,8 +4,11 @@
 
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/json.h"
+#include "runtime/function/render/texture/texture.h"
 #include "runtime/resource/asset/asset_database.h"
 #include "runtime/resource/asset/types/tileset_asset.h"
+#include "runtime/resource/file/file_id.h"
+#include "runtime/resource/resource_manager.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -167,6 +170,11 @@ namespace dodoe {
         raw->image_path = asset.getImagePath();
         raw->texture_id = asset.getTextureId();
         raw->tile_properties = asset.getTileProperties();
+        if (!raw->image_path.empty()) {
+            if (Texture2D* texture = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID(raw->image_path))) {
+                raw->atlas_texture = texture->getHandle();
+            }
+        }
         return raw;
     }
 

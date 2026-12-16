@@ -33,6 +33,7 @@ namespace dodoe {
         Int32 order_in_layer{0};
 
         bool dirty{ true };
+        ObjectHandle animation_sprite_override{};
 
         SpriteRendererComponent() = default;
     };

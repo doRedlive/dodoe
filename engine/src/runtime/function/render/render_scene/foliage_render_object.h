@@ -10,7 +10,7 @@ namespace dodoe {
 
     struct FoliageRenderType {
         const Mesh* mesh{nullptr};
-        DynamicArray<PPtr<Material>> override_materials{};
+        DynamicArray<ObjectHandle> override_materials{};
         PrimitiveMobility mobility{PrimitiveMobility::Static};
         Bool visible{true};
         Bool cast_shadow{true};
@@ -56,7 +56,7 @@ namespace dodoe {
         [[nodiscard]] RenderObjectDirtyFlags diff(const RenderObject& previous) const override;
         [[nodiscard]] DynamicArray<MeshBatch> buildMeshBatches(
             RenderId primitive_id,
-            const DynamicArray<PPtr<Material>>& resolved_materials,
+            const DynamicArray<ObjectHandle>& resolved_materials,
             UInt32 first_instance) const override;
         [[nodiscard]] PrimitiveSceneInfo buildSceneInfo(
             RenderId primitive_id,

@@ -68,11 +68,8 @@ namespace dodoe {
             }
             const AudioSourceId source_id = it->second;
 
-            AudioClip* clip = src.clip.get();
-            if (!clip && src.clip.getObjectID().isValid()) {
-                clip = ResourceManager::Self().loadObject<AudioClip>(src.clip.getObjectID());
-            }
-            audio->setSourceClip(source_id, clip);
+            const ObjectHandle clip_handle = ResourceManager::Self().getObject<AudioClip>(src.clip.getObjectID());
+            audio->setSourceClip(source_id, clip_handle.getAs<AudioClip>());
             audio->setSourceVolume(source_id, src.volume);
             audio->setSourcePitch(source_id, src.pitch);
             audio->setSourceLoop(source_id, src.loop);

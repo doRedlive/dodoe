@@ -22,7 +22,7 @@ namespace dodoe {
         void setDepth(const Float depth) { m_depth = depth; }
         void setFlags(const UInt32 flags) { m_flags = flags; }
         void setClipRect(const Rect& clip) { m_clip_rect = clip; }
-        void setTexture(const PPtr<Texture2D>& texture) { m_texture = texture; }
+        void setTexture(const ObjectHandle& texture) { m_texture = texture; }
 
         [[nodiscard]] const Vector2f& getPosition() const { return m_position; }
         [[nodiscard]] const Vector2f& getSize() const { return m_size; }
@@ -32,7 +32,7 @@ namespace dodoe {
         [[nodiscard]] Float getDepth() const { return m_depth; }
         [[nodiscard]] UInt32 getFlags() const { return m_flags; }
         [[nodiscard]] const Rect& getClipRect() const { return m_clip_rect; }
-        [[nodiscard]] const PPtr<Texture2D>& getTexture() const { return m_texture; }
+        [[nodiscard]] const ObjectHandle& getTexture() const { return m_texture; }
 
         [[nodiscard]] UIInstance toInstance() const {
             UIInstance inst{};
@@ -42,7 +42,7 @@ namespace dodoe {
             inst.uv_max = m_uv_max;
             inst.color = m_color;
             inst.atlas_index = 0;
-            if (auto* tex = m_texture.get()) {
+            if (const auto* tex = m_texture.getAs<Texture2D>()) {
                 inst.atlas_index = tex->getSlot();
             }
             inst.depth = m_depth;
@@ -60,7 +60,7 @@ namespace dodoe {
         Float m_depth{0.0f};
         UInt32 m_flags{0};
         Rect m_clip_rect{};
-        PPtr<Texture2D> m_texture{};
+        ObjectHandle m_texture{};
     };
 
 } // namespace dodoe

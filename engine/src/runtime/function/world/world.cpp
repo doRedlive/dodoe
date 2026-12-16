@@ -400,6 +400,7 @@ namespace dodoe {
             const auto it = m_play_snapshots.find(scene);
             if (it != m_play_snapshots.end()) {
                 scene->deserialize(it->second);
+                ResourceManager::Self().resolveRuntimeReferences(scene->registry());
             }
         }
         m_play_snapshots.clear();
@@ -592,6 +593,7 @@ namespace dodoe {
         if (needs_deserialize) {
             scene->deserialize(scene_res);
             DO_PROFILE_MARK("World::loadScene.deserialize", "startup");
+            ResourceManager::Self().resolveRuntimeReferences(scene->registry());
         }
 
         return scene;
@@ -666,6 +668,7 @@ namespace dodoe {
 
     void World::onRuntimeStart(Registry& reg) {
         DO_PROFILE_SCOPE_CATEGORY("World::onRuntimeStart", "startup");
+        ResourceManager::Self().resolveRuntimeReferences(reg);
         for (auto& sys : m_gameplay_systems) {
             if (sys) {
                 sys->start(reg);
@@ -694,6 +697,7 @@ namespace dodoe {
             m_command_buffer.apply(MakeCommandContext(reg));
             m_command_buffer.reset();
         }
+
 
         if (m_task_graph_dirty) {
             DO_PROFILE_SCOPE_CATEGORY("World::buildTaskGraphs", "frame");
@@ -728,6 +732,7 @@ namespace dodoe {
 
     void World::onSimulationStart(Registry& reg) {
         DO_PROFILE_SCOPE_CATEGORY("World::onSimulationStart", "startup");
+        ResourceManager::Self().resolveRuntimeReferences(reg);
         for (auto& sys : m_simulation_systems) {
             if (sys) {
                 sys->start(reg);
@@ -820,6 +825,7 @@ namespace dodoe {
         }
 
         scene->deserialize(scene_res);
+        ResourceManager::Self().resolveRuntimeReferences(scene->registry());
 
         return scene;
     }

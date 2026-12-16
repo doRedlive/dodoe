@@ -51,7 +51,7 @@ namespace dodoe {
 
         auto sprite = create_scope<Sprite>(sprite_ref);
         Sprite* sprite_raw = sprite.get();
-        sprite_raw->setTexture(PPtr<Texture2D>(texture));
+        sprite_raw->setTexture(texture ? texture->getHandle() : ObjectHandle{});
         sprite_raw->setUVRect(u0, v0, u1, v1);
         sprite_raw->setPixelsPerUnit(sprite_meta.ppu);
         const InstanceID instance_id = sprite_raw->getInstanceID();

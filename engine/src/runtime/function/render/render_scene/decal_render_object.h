@@ -11,7 +11,7 @@
 namespace dodoe {
 
     class DecalRenderObject final : public RenderObject {
-        PPtr<Texture2D> m_texture{};
+        ObjectHandle m_texture{};
         Vector4f m_tint{1.0f, 1.0f, 1.0f, 1.0f};
         Float m_opacity{1.0f};
         Float m_projection_depth{0.2f};
@@ -20,7 +20,7 @@ namespace dodoe {
         Bool m_visible{true};
 
     public:
-        void setTexture(const PPtr<Texture2D>& texture) { m_texture = texture; }
+        void setTexture(const ObjectHandle& texture) { m_texture = texture; }
         void setTint(const Vector4f& tint) { m_tint = tint; }
         void setOpacity(Float opacity) { m_opacity = opacity; }
         void setProjectionDepth(Float depth) { m_projection_depth = depth; }
@@ -28,7 +28,7 @@ namespace dodoe {
         void setEdgeFade(Float fade) { m_edge_fade = fade; }
         void setVisible(Bool visible) { m_visible = visible; }
 
-        [[nodiscard]] const PPtr<Texture2D>& getTexture() const { return m_texture; }
+        [[nodiscard]] const ObjectHandle& getTexture() const { return m_texture; }
         [[nodiscard]] const Vector4f& getTint() const { return m_tint; }
         [[nodiscard]] Float getOpacity() const { return m_opacity; }
         [[nodiscard]] Float getProjectionDepth() const { return m_projection_depth; }

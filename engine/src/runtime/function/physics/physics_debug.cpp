@@ -8,6 +8,7 @@
 #include <glm/gtx/quaternion.hpp>
 
 #include "runtime/function/graphics/draw_command_list.h"
+#include "runtime/function/render/material/material.h"
 #include "runtime/function/render/mesh_draw/mesh.h"
 #include "runtime/function/render/render_command_queue.h"
 #include "runtime/function/render/render_scene/primitive_render_object.h"
@@ -98,13 +99,13 @@ namespace dodoe {
             return s_unit_box.get();
         }
 
-        PPtr<Material> GetColorMaterial(const UInt32 rgba) {
+        ObjectHandle GetColorMaterial(const UInt32 rgba) {
             Scope<Material>& material = s_materials[rgba];
             if (!material) {
                 material = create_scope<Material>(ObjectID{UUID::Generate(), 0});
                 material->setColor(ColorToVector4(rgba));
             }
-            return PPtr<Material>(material.get());
+            return material->getHandle();
         }
 
     }
@@ -185,7 +186,7 @@ namespace dodoe {
         object->setWorldTransform(buildLineMatrix(line));
         object->setMesh(GetUnitBoxMesh(), 0);
 
-        DynamicArray<PPtr<Material>> materials;
+        DynamicArray<ObjectHandle> materials;
         materials.push_back(GetColorMaterial(line.color));
         object->setOverrideMaterials(materials);
         return object;

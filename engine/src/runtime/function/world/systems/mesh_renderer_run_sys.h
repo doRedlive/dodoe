@@ -10,6 +10,8 @@
 
 namespace dodoe {
 
+    class Mesh;
+
     class MeshRendererRunSystem : public System {
         UnorderedSet<UUID> m_submitted_objects{};
         UnorderedMap<UUID, UInt32> m_transform_revisions{};
@@ -32,7 +34,7 @@ namespace dodoe {
         [[nodiscard]] static bool needsRenderObjectSync(Entity entity, const UnorderedSet<UUID>& submitted);
         [[nodiscard]] bool needsTransformSync(Entity entity, const UnorderedSet<UUID>& submitted) const;
         [[nodiscard]] static Matrix4f buildWorldMatrix(Entity entity);
-        [[nodiscard]] static Scope<PrimitiveRenderObject> buildRenderObject(const MeshRendererComponent& mesh, UInt32 skinning_offset);
+        [[nodiscard]] static Scope<PrimitiveRenderObject> buildRenderObject(const MeshRendererComponent& mesh, const Mesh* resolved_mesh, UInt32 skinning_offset);
     };
 
 } // dodoe

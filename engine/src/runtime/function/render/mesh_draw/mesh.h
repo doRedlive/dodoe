@@ -44,7 +44,8 @@ namespace dodoe {
         [[nodiscard]] const Vector3f& getBoundsMin() const { return m_bounds_min; }
         [[nodiscard]] const Vector3f& getBoundsMax() const { return m_bounds_max; }
         [[nodiscard]] const Ref<MeshData>& getSourceData() const { return m_source; }
-        [[nodiscard]] const PPtr<Skeleton>& getSkeleton() const { return m_skeleton; }
+        [[nodiscard]] const PPtr<Skeleton>& getSkeletonPtr() const { return m_skeleton; }
+        [[nodiscard]] ObjectHandle getSkeleton() const;
         [[nodiscard]] bool isSkinned() const { return m_skinned; }
 
         [[nodiscard]] static Mesh* Create(const ObjectID& ref, MeshAsset& asset);

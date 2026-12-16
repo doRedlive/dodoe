@@ -4,9 +4,9 @@
 #include "runtime/function/render/render_command_queue.h"
 #include "runtime/function/render/render_pipeline/renderer.h"
 #include "runtime/function/render/render_scene/foliage_render_object.h"
+#include "runtime/function/render/material/material.h"
 #include "runtime/function/render/mesh_draw/mesh.h"
 #include "runtime/resource/resource_manager.h"
-#include "runtime/resource/file/file_id.h"
 
 #include "runtime/core/math/math.h"
 
@@ -58,17 +58,15 @@ namespace dodoe {
             return false;
         }
 
-        Mesh* resolved = foliage.mesh.get();
-        if (!resolved && foliage.mesh.getObjectID().isValid()) {
-            resolved = ResourceManager::Self().loadObject<Mesh>(foliage.mesh.getObjectID());
-        }
+        const ObjectHandle mesh_handle = ResourceManager::Self().getObject<Mesh>(foliage.mesh.getObjectID());
+        Mesh* resolved = mesh_handle.getAs<Mesh>();
         if (!resolved) {
             RenderCommandQueue::RemovePrimitive(id.id);
             m_submitted_objects.erase(id.id);
             return true;
         }
 
-        auto render_object = buildRenderObject(foliage);
+        auto render_object = buildRenderObject(foliage, resolved);
         render_object->setUUID(id.id);
         render_object->setWorldTransform(buildWorldMatrix(transform));
         RenderCommandQueue::AddPrimitive(std::move(render_object));
@@ -109,10 +107,15 @@ namespace dodoe {
 
     namespace {
 
-        FoliageRenderType buildFoliageType(const FoliageRendererComponent& component) {
+        FoliageRenderType buildFoliageType(const FoliageRendererComponent& component, const Mesh* resolved_mesh) {
             FoliageRenderType foliage_type{};
-            foliage_type.mesh = component.mesh.get();
-            foliage_type.override_materials = component.override_materials;
+            foliage_type.mesh = resolved_mesh;
+            foliage_type.override_materials.clear();
+            foliage_type.override_materials.reserve(component.override_materials.size());
+            for (const auto& override_material : component.override_materials) {
+                foliage_type.override_materials.push_back(
+                    ResourceManager::Self().getObject<Material>(override_material.getObjectID()));
+            }
             foliage_type.mobility = component.mobility;
             foliage_type.visible = component.visible;
             foliage_type.cast_shadow = component.cast_shadow;
@@ -138,9 +141,9 @@ namespace dodoe {
 
     } // namespace
 
-    Scope<PrimitiveRenderObject> FoliageRendererRunSystem::buildRenderObject(const FoliageRendererComponent& component) {
+    Scope<PrimitiveRenderObject> FoliageRendererRunSystem::buildRenderObject(const FoliageRendererComponent& component, const Mesh* resolved_mesh) {
         auto render_object = create_scope<FoliageRenderObject>();
-        render_object->applyType(buildFoliageType(component));
+        render_object->applyType(buildFoliageType(component, resolved_mesh));
         render_object->setInstances(buildInstanceData(component));
         return render_object;
     }

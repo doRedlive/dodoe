@@ -5,12 +5,7 @@
 #include "dopch.h"
 
 #include "runtime/function/graphics/gfx.h"
-#include "runtime/core/object/pptr.h"
-#include "runtime/function/render/material/material.h"
-
-namespace dodoe {
-    class Material;
-}
+#include "runtime/core/object/object_id.h"
 
 namespace dodoe {
 
@@ -22,7 +17,7 @@ namespace dodoe {
     };
 
     struct SubMesh {
-        PPtr<Material> material{};
+        ObjectHandle material{};
         UInt32 index_offset{0};
         UInt32 vertex_offset{0};
         UInt32 index_count{0};

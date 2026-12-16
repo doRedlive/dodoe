@@ -20,7 +20,7 @@ namespace dodoe {
                         {m_bg_uv_rect.pos.x + m_bg_uv_rect.size.x, m_bg_uv_rect.pos.y + m_bg_uv_rect.size.y});
             const Color tint = m_bg_texture && m_bg_color.a == 0.0f ? Color::white() : m_bg_color;
             info.setColor(tint.to_rgba32());
-            if (m_bg_texture) info.setTexture(PPtr<Texture2D>(m_bg_texture));
+            if (m_bg_texture) info.setTexture(m_bg_texture->getHandle());
             info.setDepth(getDepth());
             info.setFlags(0);
             info.setClipRect({});

@@ -27,6 +27,7 @@ namespace dodoe {
         UInt32 spacing{0};
         String image_path{};
         Identifier texture_id{0};
+        ObjectHandle atlas_texture{};
         TilePropertyMap tile_properties{};
 
         Tileset() = default;
@@ -46,6 +47,7 @@ namespace dodoe {
             spacing = 0;
             image_path.clear();
             texture_id = 0;
+            atlas_texture = ObjectHandle{};
             tile_properties.clear();
         }
 

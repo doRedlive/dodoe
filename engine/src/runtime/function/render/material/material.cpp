@@ -5,7 +5,9 @@
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/common.h"
 #include "runtime/core/utils/json.h"
+#include "runtime/function/render/texture/texture.h"
 #include "runtime/resource/asset/types/material_asset.h"
+#include "runtime/resource/resource_manager.h"
 
 #include <fstream>
 #include <sstream>
@@ -90,6 +92,22 @@ namespace dodoe {
         return true;
     }
 
+    ObjectHandle Material::getBaseColorTexture() const {
+        return ResourceManager::Self().findObject<Texture2D>(m_base_color_texture.getObjectID());
+    }
+
+    ObjectHandle Material::getNormalTexture() const {
+        return ResourceManager::Self().findObject<Texture2D>(m_normal_texture.getObjectID());
+    }
+
+    ObjectHandle Material::getMetallicRoughnessTexture() const {
+        return ResourceManager::Self().findObject<Texture2D>(m_metallic_roughness_texture.getObjectID());
+    }
+
+    ObjectHandle Material::getEmissiveTexture() const {
+        return ResourceManager::Self().findObject<Texture2D>(m_emissive_texture.getObjectID());
+    }
+
     Material* Material::Create(const ObjectID& id, const MaterialAsset& asset) {
         DO_PROFILE_SCOPE_CATEGORY("Material::Create", "asset");
         if (!id.isValid()) {
@@ -108,6 +126,17 @@ namespace dodoe {
         raw->setMetallicRoughnessTexture(PPtr<Texture2D>(ObjectID{asset.getMetallicRoughnessTexture().getObjectID().asset_id, 0}));
         raw->setEmissiveTexture(PPtr<Texture2D>(ObjectID{asset.getEmissiveTexture().getObjectID().asset_id, 0}));
         raw->setName(asset.getName());
+        const PPtr<Texture2D>* texture_refs[] = {
+            &raw->getBaseColorTexturePtr(),
+            &raw->getNormalTexturePtr(),
+            &raw->getMetallicRoughnessTexturePtr(),
+            &raw->getEmissiveTexturePtr()
+        };
+        for (const PPtr<Texture2D>* texture_ref : texture_refs) {
+            if (texture_ref->getObjectID().isValid()) {
+                (void)ResourceManager::Self().loadObject<Texture2D>(texture_ref->getObjectID());
+            }
+        }
         const InstanceID instance_id = raw->getInstanceID();
         s_material_cache.emplace(instance_id, std::move(material));
         DO_INFO("Material: created from asset '{}'", asset.getName());

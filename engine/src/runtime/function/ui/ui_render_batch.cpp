@@ -65,7 +65,7 @@ namespace dodoe {
         const Float height = info.getSize().y;
         const Float uv_width = info.getUVMax().x - info.getUVMin().x;
         const Float uv_height = info.getUVMax().y - info.getUVMin().y;
-        Texture2D* texture = info.getTexture().get();
+        Texture2D* texture = info.getTexture().getAs<Texture2D>();
         if (!texture || width <= 0.0f || height <= 0.0f || uv_width <= 0.0f || uv_height <= 0.0f ||
             texture->getWidth() <= 0 || texture->getHeight() <= 0) {
             addQuad(std::move(info));

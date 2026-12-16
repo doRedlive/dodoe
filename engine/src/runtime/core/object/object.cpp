@@ -1,12 +1,13 @@
 // do@Redlive
 
 #include "object.h"
+#include "runtime/core/log/log_system.h"
 #include "runtime/core/utils/uuid.h"
 
 namespace dodoe {
 
     UnorderedMap<InstanceID, Object*> Object::s_instance_map{};
-    UnorderedMap<UInt64, InstanceID> Object::s_ref_to_instance{};
+    UnorderedMap<ObjectID, InstanceID> Object::s_ref_to_instance{};
     UnorderedMap<InstanceID, UInt32> Object::s_generations{};
     InstanceID Object::s_next_instance_id{1};
 
@@ -29,10 +30,6 @@ namespace dodoe {
             }
         }
         return Object::FindObjectFromHandle(*this);
-    }
-
-    UInt64 Object::makeKey(const ObjectID& id) {
-        return static_cast<UInt64>(id.asset_id) ^ (static_cast<UInt64>(id.local_id) << 32);
     }
 
     Object* Object::FindObjectFromInstanceID(const InstanceID id) {
@@ -70,8 +67,7 @@ namespace dodoe {
     }
 
     InstanceID Object::FindInstanceID(const ObjectID& id) {
-        const UInt64 key = makeKey(id);
-        const auto it = s_ref_to_instance.find(key);
+        const auto it = s_ref_to_instance.find(id);
         if (it != s_ref_to_instance.end()) {
             return it->second;
         }
@@ -79,17 +75,15 @@ namespace dodoe {
     }
 
     InstanceID Object::AllocateInstanceID(Object* obj) {
-        const UInt64 key = makeKey(obj->m_id);
-        const auto it = s_ref_to_instance.find(key);
+        const auto it = s_ref_to_instance.find(obj->m_id);
         if (it != s_ref_to_instance.end()) {
-            obj->m_instance_id = it->second;
-            const auto gen_it = s_generations.find(it->second);
-            obj->m_generation = gen_it != s_generations.end() ? gen_it->second : 1;
-            const auto object_it = s_instance_map.find(it->second);
-            if (object_it != s_instance_map.end()) {
-                obj->m_handle_state = object_it->second->m_handle_state;
-            }
-            return it->second;
+            DO_ERROR("Object::AllocateInstanceID: duplicate ObjectID (asset_id={}, local_id={})",
+                static_cast<UInt64>(obj->m_id.asset_id), obj->m_id.local_id);
+            obj->m_instance_id = 0;
+            obj->m_generation = 0;
+            obj->m_handle_state.reset();
+            obj->m_registered = false;
+            return 0;
         }
 
         const InstanceID id = s_next_instance_id++;
@@ -102,7 +96,7 @@ namespace dodoe {
         obj->m_registered = true;
         s_instance_map[id] = obj;
         s_generations[id] = obj->m_generation;
-        s_ref_to_instance[key] = id;
+        s_ref_to_instance[obj->m_id] = id;
         return id;
     }
 
@@ -112,7 +106,7 @@ namespace dodoe {
             if (it->second->m_handle_state) {
                 it->second->m_handle_state->object.store(nullptr, std::memory_order_release);
             }
-            s_ref_to_instance.erase(makeKey(it->second->m_id));
+            s_ref_to_instance.erase(it->second->m_id);
             auto gen_it = s_generations.find(id);
             if (gen_it != s_generations.end()) {
                 gen_it->second += 1;

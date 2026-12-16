@@ -69,7 +69,7 @@ namespace dodoe {
 
         info.setUV({u0, v0}, {u1, v1});
         info.setColor(getColor().to_rgba32());
-        if (m_texture) info.setTexture(PPtr<Texture2D>(m_texture));
+        if (m_texture) info.setTexture(m_texture->getHandle());
         info.setDepth(getDepth());
         info.setFlags(0);
         info.setClipRect({});

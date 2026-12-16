@@ -68,10 +68,8 @@ namespace dodoe {
             return false;
         }
 
-        TextureCubemap* cubemap = sky.cubemap.get();
-        if (!cubemap && sky.cubemap.getObjectID().isValid()) {
-            cubemap = ResourceManager::Self().loadObject<TextureCubemap>(sky.cubemap.getObjectID());
-        }
+        const ObjectHandle cubemap_handle = ResourceManager::Self().getObject<TextureCubemap>(sky.cubemap.getObjectID());
+        TextureCubemap* cubemap = cubemap_handle.getAs<TextureCubemap>();
         if (!cubemap) {
             static Bool logged_no_cubemap = false;
             if (!logged_no_cubemap) {

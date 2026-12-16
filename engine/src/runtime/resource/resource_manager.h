@@ -24,6 +24,7 @@ namespace dodoe {
     class Prefab;
     class TextureCubemap;
     class UIDocument;
+    class Registry;
 
     namespace detail {
 
@@ -82,9 +83,36 @@ namespace dodoe {
         Bool loadAssets();
         [[nodiscard]] auto loadAssetsAsync() const { return m_asset_manager->loadAssetsAsync(); }
 
+        void resolveRuntimeReferences(Registry& reg);
+
+        template<typename T>
+        [[nodiscard]] ObjectHandle getObject(const ObjectID& id) {
+            if (T* object = loadObject<T>(id)) {
+                return object->getHandle();
+            }
+            return {};
+        }
+
         template<typename T>
         [[nodiscard]] DynamicArray<AssetHandle<T>> getAssets() const {
             return m_asset_manager->getAssets<T>();
+        }
+
+        [[nodiscard]] ObjectHandle findObject(const ObjectID& id) const {
+            const InstanceID inst = Object::FindInstanceID(id);
+            if (inst == 0) {
+                return {};
+            }
+            Object* obj = Object::FindObjectFromInstanceID(inst);
+            return obj ? obj->getHandle() : ObjectHandle{};
+        }
+
+        template<typename T>
+        [[nodiscard]] ObjectHandle findObject(const ObjectID& id) const {
+            if (T* loaded = findLoaded<T>(id)) {
+                return loaded->getHandle();
+            }
+            return {};
         }
 
         template<typename T>

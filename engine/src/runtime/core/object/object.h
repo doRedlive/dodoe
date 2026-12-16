@@ -20,15 +20,13 @@ namespace dodoe {
         String m_name{};
 
         static UnorderedMap<InstanceID, Object*> s_instance_map;
-        static UnorderedMap<UInt64, InstanceID> s_ref_to_instance;
+        static UnorderedMap<ObjectID, InstanceID> s_ref_to_instance;
         static UnorderedMap<InstanceID, UInt32> s_generations;
         static InstanceID s_next_instance_id;
 
     protected:
         Object() = default;
         explicit Object(const ObjectID& id);
-
-        static UInt64 makeKey(const ObjectID& id);
 
     public:
         virtual ~Object();
@@ -55,5 +53,10 @@ namespace dodoe {
 
         [[nodiscard]] virtual const char* getObjectTypeName() const = 0;
     };
+
+    template<typename T>
+    T* ObjectHandle::getAs() const {
+        return static_cast<T*>(get());
+    }
 
 } // namespace dodoe

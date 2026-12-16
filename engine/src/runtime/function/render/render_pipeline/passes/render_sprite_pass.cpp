@@ -85,7 +85,7 @@ namespace dodoe {
                             for (const auto& base : sprite->getInstances()) {
                                 SpriteInstance instance = base;
                                 const Size_t atlas = instance.atlas_index;
-                                const auto* texture = atlas < atlases.size() ? atlases[atlas].get() : nullptr;
+                                const auto* texture = atlas < atlases.size() ? atlases[atlas].getAs<Texture2D>() : nullptr;
                                 instance.atlas_index = texture_manager
                                     ? texture_manager->resolveAtlasIndex(texture)
                                     : 0;

@@ -3,6 +3,7 @@
 #include "mesh.h"
 #include "runtime/function/render/render_command_queue.h"
 
+#include "runtime/function/animation/skeleton.h"
 #include "runtime/function/graphics/draw_command_list.h"
 #include "runtime/function/render/material/material.h"
 #include "runtime/resource/asset/asset_manager.h"
@@ -21,6 +22,10 @@ namespace dodoe {
     } // namespace
 
     Mesh::~Mesh() = default;
+
+    ObjectHandle Mesh::getSkeleton() const {
+        return ResourceManager::Self().findObject<Skeleton>(m_skeleton.getObjectID());
+    }
 
     Mesh* Mesh::Create(const ObjectID& ref, MeshAsset& asset) {
         if (!ref.isValid()) {
@@ -86,7 +91,7 @@ namespace dodoe {
             if (source_section.material_index < blob.material_paths.size()) {
                 const String& material_path = blob.material_paths[source_section.material_index];
                 if (Material* material = ResourceManager::Self().loadObjectByPath<Material>(FileID(material_path))) {
-                    section.material = PPtr<Material>(material);
+                    section.material = material->getHandle();
                 } else {
                     DO_WARN("Mesh: material '{}' not loadable for section {}", material_path, section_index);
                 }

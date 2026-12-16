@@ -2,7 +2,11 @@
 
 #include "resource_manager.h"
 
+#include "runtime/core/meta/component_db.h"
+#include "runtime/core/meta/reflection/reflection.h"
 #include "runtime/core/utils/common.h"
+#include "runtime/function/world/entity.h"
+#include "runtime/function/world/scene.h"
 #include "runtime/resource/file/file_system.h"
 #include "runtime/function/render/material/material.h"
 #include "runtime/function/render/mesh_draw/mesh.h"
@@ -27,11 +31,96 @@
 #include "runtime/resource/asset/types/tileset_asset.h"
 #include "runtime/resource/asset/types/ui_document_asset.h"
 
+#include <memory>
+
 namespace dodoe {
+
+    template<typename T>
+    static Bool ResolvePPtrReference(void* field_ptr) {
+        auto* reference = static_cast<PPtr<T>*>(field_ptr);
+        const ObjectID id = reference->getObjectID();
+        if (!id.isValid()) {
+            return true;
+        }
+        return ResourceManager::Self().loadObject<T>(id) != nullptr;
+    }
+
+    template<typename T>
+    static Bool ResolvePPtrArrayReference(void* field_ptr) {
+        auto* references = static_cast<DynamicArray<PPtr<T>>*>(field_ptr);
+        Bool resolved = true;
+        for (const auto& reference : *references) {
+            const ObjectID id = reference.getObjectID();
+            if (!id.isValid()) {
+                continue;
+            }
+            if (!ResourceManager::Self().loadObject<T>(id)) {
+                resolved = false;
+            }
+        }
+        return resolved;
+    }
 
     ResourceManager& ResourceManager::Self() {
         static ResourceManager instance;
         return instance;
+    }
+
+    void ResourceManager::resolveRuntimeReferences(Registry& reg) {
+        static const UnorderedMap<String, Bool (*)(void*)> reference_resolvers = {
+            {"PPtr<AnimatorController>", &ResolvePPtrReference<AnimatorController>},
+            {"PPtr<AudioClip>", &ResolvePPtrReference<AudioClip>},
+            {"PPtr<Material>", &ResolvePPtrReference<Material>},
+            {"PPtr<Mesh>", &ResolvePPtrReference<Mesh>},
+            {"PPtr<Prefab>", &ResolvePPtrReference<Prefab>},
+            {"PPtr<Skeleton>", &ResolvePPtrReference<Skeleton>},
+            {"PPtr<Sprite>", &ResolvePPtrReference<Sprite>},
+            {"PPtr<Texture2D>", &ResolvePPtrReference<Texture2D>},
+            {"PPtr<TextureCubemap>", &ResolvePPtrReference<TextureCubemap>},
+            {"PPtr<Tileset>", &ResolvePPtrReference<Tileset>},
+            {"PPtr<UIDocument>", &ResolvePPtrReference<UIDocument>},
+            {"DynamicArray<PPtr<Material>>", &ResolvePPtrArrayReference<Material>},
+            {"DynamicArray<PPtr<Tileset>>", &ResolvePPtrArrayReference<Tileset>}
+        };
+
+        Scene* scene = reg.scene_context;
+        if (!scene) {
+            return;
+        }
+        DynamicArray<Entity> entities = scene->getEntities();
+        for (const ComponentDB::Entry& entry : ComponentDB::self().entries()) {
+            if (!entry.getPtr) {
+                continue;
+            }
+            TypeMeta meta = TypeMeta::newMetaFromName(entry.name);
+            FieldAccessor* raw_fields = nullptr;
+            const int field_count = meta.get_field_list(raw_fields);
+            if (field_count <= 0 || !raw_fields) {
+                delete[] raw_fields;
+                continue;
+            }
+            const std::unique_ptr<FieldAccessor[]> fields(raw_fields);
+            for (int field_index = 0; field_index < field_count; ++field_index) {
+                FieldAccessor& field = fields[field_index];
+                const auto resolver_it = reference_resolvers.find(String(field.getFieldTypeName()));
+                if (resolver_it == reference_resolvers.end()) {
+                    continue;
+                }
+                for (Entity entity : entities) {
+                    if (!entry.contains(entity)) {
+                        continue;
+                    }
+                    void* component = entry.get(entity);
+                    if (!component) {
+                        continue;
+                    }
+                    void* field_ptr = field.get(component);
+                    if (field_ptr) {
+                        (void)resolver_it->second(field_ptr);
+                    }
+                }
+            }
+        }
     }
 
     void ResourceManager::initialize(const ResourceManagerInitInfo& info) {
@@ -151,7 +240,19 @@ namespace dodoe {
         if (!asset) {
             return nullptr;
         }
-        return AnimatorController::Create(id, *asset);
+        AnimatorController* controller = AnimatorController::Create(id, *asset);
+        if (!controller) {
+            return nullptr;
+        }
+        for (Size_t i = 0; i < controller->getStateCount(); ++i) {
+            const AnimatorClipRef& clip_ref = controller->getState(i).clip;
+            if (clip_ref.type == AnimatorClipType::Clip2D && clip_ref.clip_2d.getObjectID().isValid()) {
+                (void)loadObject<Anim2DClip>(clip_ref.clip_2d.getObjectID());
+            } else if (clip_ref.type == AnimatorClipType::Clip3D && clip_ref.clip_3d.getObjectID().isValid()) {
+                (void)loadObject<AnimClip>(clip_ref.clip_3d.getObjectID());
+            }
+        }
+        return controller;
     }
 
     Tileset* ResourceManager::loadTileset(const ObjectID& id) {

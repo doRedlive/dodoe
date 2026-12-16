@@ -3,11 +3,11 @@
 #include "tilemap_renderer_run_sys.h"
 
 #include "runtime/function/render/pixel2d/tile_render_geometry.h"
+#include "runtime/function/render/pixel2d/tileset.h"
 #include "runtime/function/render/render_command_queue.h"
 #include "runtime/function/render/render_scene/sprite_render_object.h"
 #include "runtime/function/render/texture/texture.h"
 #include "runtime/resource/resource_manager.h"
-#include "runtime/resource/file/file_id.h"
 
 #include <bit>
 #include <limits>
@@ -56,7 +56,7 @@ namespace dodoe {
         const auto& hier = entity.getComponent<HierarchyComponent>();
         const auto now = std::chrono::steady_clock::now();
 
-        DynamicArray<PPtr<Texture2D>> batch_atlases{};
+        DynamicArray<ObjectHandle> batch_atlases{};
         UnorderedMap<const Tileset*, AtlasInfo> atlas_indices{};
         UnorderedMap<const Texture2D*, UInt32> texture_slots{};
         Signature resources;
@@ -70,17 +70,14 @@ namespace dodoe {
             resources.mix(object_id.local_id);
             const auto retry = m_resource_retry_after.find(object_id.asset_id);
             if (!tm.dirty && retry != m_resource_retry_after.end() && now < retry->second) continue;
-            auto* tileset = ref.get();
-            if (!tileset && object_id.isValid()) {
-                tileset = ResourceManager::Self().loadObject<Tileset>(object_id);
-            }
-            if (tileset && String(tileset->getObjectTypeName()) != "Tileset") tileset = nullptr;
+            const ObjectHandle tileset_handle = ResourceManager::Self().getObject<Tileset>(object_id);
+            auto* tileset = tileset_handle.getAs<Tileset>();
             if (!tileset) {
                 m_resource_retry_after[object_id.asset_id] = now + std::chrono::seconds(1);
                 continue;
             }
             if (atlas_indices.find(tileset) != atlas_indices.end()) continue;
-            auto* texture = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID(tileset->image_path));
+            auto* texture = tileset->atlas_texture.getAs<Texture2D>();
             if (!texture || texture->getWidth() <= 0 || texture->getHeight() <= 0) {
                 DO_WARN("Tilemap: atlas '{}' unavailable for tileset '{}'", tileset->image_path, tileset->name);
                 m_resource_retry_after[object_id.asset_id] = now + std::chrono::seconds(1);
@@ -88,7 +85,7 @@ namespace dodoe {
             }
             m_resource_retry_after.erase(object_id.asset_id);
             auto [slot, inserted] = texture_slots.try_emplace(texture, static_cast<UInt32>(batch_atlases.size()));
-            if (inserted) batch_atlases.push_back(PPtr<Texture2D>(texture));
+            if (inserted) batch_atlases.push_back(tileset->atlas_texture);
             atlas_indices.emplace(tileset, AtlasInfo{slot->second, texture->getWidth(), texture->getHeight()});
             resources.mix(tileset->first_gid);
             resources.mix(tileset->tile_width);

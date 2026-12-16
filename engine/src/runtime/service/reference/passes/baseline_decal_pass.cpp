@@ -62,7 +62,7 @@ namespace dodoe {
         visible_decals.reserve(decal_objects.size());
         for (const auto& [id, decal] : decal_objects) {
             (void)id;
-            if (decal && decal->isVisible() && decal->getTexture().get()) {
+            if (decal && decal->isVisible() && decal->getTexture().getAs<Texture2D>()) {
                 visible_decals.push_back(decal.get());
             }
         }
@@ -76,7 +76,7 @@ namespace dodoe {
 
         const Matrix4f inverse_view_projection = Math::Inverse(view.getViewProjectionMatrix());
         for (const DecalRenderObject* decal : visible_decals) {
-            Texture2D* decal_texture = decal->getTexture().get();
+            Texture2D* decal_texture = decal->getTexture().getAs<Texture2D>();
             if (!decal_texture) {
                 continue;
             }

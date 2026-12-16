@@ -113,25 +113,19 @@ namespace dodoe {
             return false;
         }
 
-        Mesh* resolved = mesh.mesh.get();
-        if (!resolved && mesh.mesh.getObjectID().isValid()) {
-            resolved = ResourceManager::Self().loadObject<Mesh>(mesh.mesh.getObjectID());
-        }
+        const ObjectHandle mesh_handle = ResourceManager::Self().getObject<Mesh>(mesh.mesh.getObjectID());
+        Mesh* resolved = mesh_handle.getAs<Mesh>();
         if (!resolved) {
             RenderCommandQueue::RemovePrimitive(id.id);
             m_submitted_objects.erase(id.id);
             return true;
         }
 
-        if (!mesh.skeleton.isAssigned() && resolved->getSkeleton().isAssigned()) {
-            mesh.skeleton = resolved->getSkeleton();
-        }
-
         const UInt32 skinning_offset = resolved->isSkinned()
             ? acquireSkinningSlot(id.id) * static_cast<UInt32>(kSkinningSlotMatrices)
             : kInvalidSkinningOffset;
 
-        auto render_object = buildRenderObject(mesh, skinning_offset);
+        auto render_object = buildRenderObject(mesh, resolved, skinning_offset);
         render_object->setUUID(id.id);
         render_object->setWorldTransform(buildWorldMatrix(entity));
         RenderCommandQueue::AddPrimitive(std::move(render_object));
@@ -156,10 +150,11 @@ namespace dodoe {
         const auto& mesh = entity.getComponent<MeshRendererComponent>();
 
         const auto* render_object = GetRenderSystem()->getRenderScene()->findPrimitive(id.id);
+        const ObjectHandle mesh_handle = ResourceManager::Self().findObject<Mesh>(mesh.mesh.getObjectID());
         return submitted.find(id.id) == submitted.end() ||
             render_object == nullptr ||
             render_object->getRenderObjectType() != RenderObjectType::StaticMesh ||
-            render_object->getMesh() != mesh.mesh.get() ||
+            render_object->getMesh() != mesh_handle.getAs<Mesh>() ||
             id.dirty ||
             mesh.dirty;
     }
@@ -178,52 +173,42 @@ namespace dodoe {
         }
 
         const auto* render_object = GetRenderSystem()->getRenderScene()->findPrimitive(id.id);
+        const ObjectHandle mesh_handle = ResourceManager::Self().findObject<Mesh>(mesh.mesh.getObjectID());
         return render_object != nullptr &&
             render_object->getRenderObjectType() == RenderObjectType::StaticMesh &&
-            render_object->getMesh() == mesh.mesh.get();
+            render_object->getMesh() == mesh_handle.getAs<Mesh>();
     }
 
     Matrix4f MeshRendererRunSystem::buildWorldMatrix(Entity entity) {
         return entity.getComponent<TransformComponent>().world_matrix;
     }
 
-    Scope<PrimitiveRenderObject> MeshRendererRunSystem::buildRenderObject(const MeshRendererComponent& mesh, const UInt32 skinning_offset) {
+    Scope<PrimitiveRenderObject> MeshRendererRunSystem::buildRenderObject(const MeshRendererComponent& mesh, const Mesh* resolved_mesh, const UInt32 skinning_offset) {
         auto render_object = create_scope<StaticMeshRenderObject>();
-        render_object->setMesh(mesh.mesh.get(), mesh.section_index);
-        render_object->setOverrideMaterials(mesh.override_materials);
+        render_object->setMesh(resolved_mesh, mesh.section_index);
+
+        DynamicArray<ObjectHandle> override_materials{};
+        override_materials.reserve(mesh.override_materials.size());
+        for (const auto& override_material : mesh.override_materials) {
+            override_materials.push_back(ResourceManager::Self().getObject<Material>(override_material.getObjectID()));
+        }
+        render_object->setOverrideMaterials(override_materials);
         render_object->setMobility(mesh.mobility);
         render_object->setVisible(mesh.visible);
         render_object->setCastShadow(mesh.cast_shadow);
         render_object->setSkinningOffset(skinning_offset);
 
-        auto resolveMaterial = [](const PPtr<Material>& material_ptr) -> Material* {
-            if (Material* material = material_ptr.get()) {
-                return material;
-            }
-            const ObjectID& object_id = material_ptr.getObjectID();
-            if (object_id.isValid()) {
-                return ResourceManager::Self().loadObject<Material>(object_id);
-            }
-            return nullptr;
-        };
-
-        DynamicArray<PPtr<Material>> candidates{};
-        for (const auto& override_material : mesh.override_materials) {
-            candidates.push_back(override_material);
-        }
-        if (candidates.empty()) {
-            const Mesh* resolved_mesh = mesh.mesh.get();
-            if (resolved_mesh && !resolved_mesh->getLODData().empty()) {
-                for (const auto& sub_mesh : resolved_mesh->getLODData()[0].sub_meshes) {
-                    candidates.push_back(sub_mesh.material);
-                }
+        DynamicArray<ObjectHandle> candidates = override_materials;
+        if (candidates.empty() && resolved_mesh && !resolved_mesh->getLODData().empty()) {
+            for (const auto& sub_mesh : resolved_mesh->getLODData()[0].sub_meshes) {
+                candidates.push_back(sub_mesh.material);
             }
         }
 
         Bool transparent = false;
         Vector4f color_tint{1.0f, 1.0f, 1.0f, 1.0f};
         for (const auto& candidate : candidates) {
-            Material* material = resolveMaterial(candidate);
+            Material* material = candidate.getAs<Material>();
             if (!material) {
                 continue;
             }

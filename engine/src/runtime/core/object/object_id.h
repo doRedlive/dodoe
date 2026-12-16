@@ -45,6 +45,8 @@ namespace dodoe {
             : id(in_id), generation(in_generation), m_state(std::move(state)) {}
 
         [[nodiscard]] DODOE_API Object* get() const;
+        template<typename T>
+        [[nodiscard]] T* getAs() const;
         [[nodiscard]] Bool isValid() const { return get() != nullptr; }
         [[nodiscard]] Bool isAssigned() const { return id != 0; }
 

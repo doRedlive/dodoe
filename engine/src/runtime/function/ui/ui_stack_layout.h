@@ -16,6 +16,7 @@ namespace dodoe {
         Alignment m_child_alignment{Alignment::Start};
 
     public:
+        [[nodiscard]] LayoutDirection getDirection() const { return m_direction; }
         void setDirection(LayoutDirection dir) { m_direction = dir; invalidateLayout(); }
         void setSpacing(Float spacing) { m_spacing = spacing; invalidateLayout(); }
         void setChildAlignment(Alignment align) { m_child_alignment = align; invalidateLayout(); }

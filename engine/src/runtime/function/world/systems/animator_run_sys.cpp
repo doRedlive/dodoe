@@ -5,6 +5,7 @@
 #include "runtime/function/animation/animator_controller.h"
 #include "runtime/function/animation/anim_clip.h"
 #include "runtime/function/animation/skeleton.h"
+#include "runtime/function/render/mesh_draw/mesh.h"
 #include "runtime/function/render/pixel2d/sprite.h"
 #include "runtime/resource/resource_manager.h"
 #include "runtime/resource/file/file_id.h"
@@ -91,10 +92,12 @@ namespace dodoe {
     }
 
     void AnimatorRunSystem::applyPlayRequest(AnimatorComponent& animator, const String& state_name) {
-        if (!animator.controller) {
+        const ObjectHandle controller_handle = ResourceManager::Self().getObject<AnimatorController>(animator.controller.getObjectID());
+        const AnimatorController* controller = controller_handle.getAs<AnimatorController>();
+        if (!controller) {
             return;
         }
-        const Size_t index = animator.controller->findState(state_name);
+        const Size_t index = controller->findState(state_name);
         if (index == AnimatorController::kInvalidState) {
             return;
         }
@@ -179,16 +182,21 @@ namespace dodoe {
 
             animator.pending_events.clear();
 
-            auto* controller = animator.controller.get();
-            if (!controller && animator.controller.getObjectID().isValid()) {
-                controller = ResourceManager::Self().loadObject<AnimatorController>(animator.controller.getObjectID());
-            }
+            const ObjectHandle controller_handle = ResourceManager::Self().getObject<AnimatorController>(animator.controller.getObjectID());
+            const AnimatorController* controller = controller_handle.getAs<AnimatorController>();
             if (animator.play_on_awake && !animator.playing && !animator.auto_played && controller) {
                 animator.playing = true;
                 animator.auto_played = true;
             }
 
             if (!animator.playing || !controller) {
+                if (entity.hasComponent<SpriteRendererComponent>()) {
+                    auto& sprite_renderer = reg.get<SpriteRendererComponent>(entity);
+                    if (sprite_renderer.animation_sprite_override.isAssigned()) {
+                        sprite_renderer.animation_sprite_override = ObjectHandle{};
+                        sprite_renderer.dirty = true;
+                    }
+                }
                 continue;
             }
             if (animator.cur_state >= controller->getStateCount()) {
@@ -199,10 +207,8 @@ namespace dodoe {
             const AnimatorClipRef& clip_ref = state.clip;
 
             if (clip_ref.type == AnimatorClipType::Clip2D) {
-                const Anim2DClip* clip = clip_ref.clip_2d.get();
-                if (!clip && clip_ref.clip_2d.getObjectID().isValid()) {
-                    clip = ResourceManager::Self().loadObject<Anim2DClip>(clip_ref.clip_2d.getObjectID());
-                }
+                const ObjectHandle clip_handle = ResourceManager::Self().getObject<Anim2DClip>(clip_ref.clip_2d.getObjectID());
+                const Anim2DClip* clip = clip_handle.getAs<Anim2DClip>();
                 const DynamicArray<AnimFrame2D>& frames = clip ? clip->getFrames() : k_empty_frames;
                 if (!clip || frames.empty()) {
                     continue;
@@ -247,26 +253,32 @@ namespace dodoe {
                 if (frame.texture.isValid() &&
                     animator.applied_frame_id != animator.cur_frame_id &&
                     entity.hasComponent<SpriteRendererComponent>()) {
-                    auto* tex = frame.texture.get();
-                    if (tex) {
+                    const ObjectID texture_id = frame.texture.getObjectID();
+                    const ObjectHandle sprite_handle = ResourceManager::Self().getObject<Sprite>(ObjectID{texture_id.asset_id, 0});
+                    if (sprite_handle.isValid()) {
                         auto& sprite_renderer = reg.get<SpriteRendererComponent>(entity);
-                        const ObjectID texture_id = tex->getID();
-                        sprite_renderer.sprite = PPtr<Sprite>(
-                            ResourceManager::Self().loadObject<Sprite>(ObjectID{texture_id.asset_id, 0}));
+                        sprite_renderer.animation_sprite_override = sprite_handle;
+                        sprite_renderer.dirty = true;
                         animator.applied_frame_id = animator.cur_frame_id;
                     }
                 }
             }
             else if (clip_ref.type == AnimatorClipType::Clip3D) {
-                const AnimClip* clip = clip_ref.clip_3d.get();
-                if (!clip && clip_ref.clip_3d.getObjectID().isValid()) {
-                    clip = ResourceManager::Self().loadObject<AnimClip>(clip_ref.clip_3d.getObjectID());
-                }
+                const ObjectHandle clip_handle = ResourceManager::Self().getObject<AnimClip>(clip_ref.clip_3d.getObjectID());
+                const AnimClip* clip = clip_handle.getAs<AnimClip>();
                 if (!clip || !entity.hasComponent<MeshRendererComponent>()) {
                     continue;
                 }
                 auto& mesh_renderer = reg.get<MeshRendererComponent>(entity);
-                if (!mesh_renderer.skeleton) {
+                ObjectHandle skeleton_handle = ResourceManager::Self().getObject<Skeleton>(mesh_renderer.skeleton.getObjectID());
+                if (!skeleton_handle.isValid()) {
+                    const ObjectHandle mesh_handle = ResourceManager::Self().getObject<Mesh>(mesh_renderer.mesh.getObjectID());
+                    if (const Mesh* mesh = mesh_handle.getAs<Mesh>()) {
+                        skeleton_handle = mesh->getSkeleton();
+                    }
+                }
+                Skeleton* skeleton = skeleton_handle.getAs<Skeleton>();
+                if (!skeleton) {
                     continue;
                 }
                 const Float total_ms = clip->duration * 1000.0f;
@@ -291,9 +303,9 @@ namespace dodoe {
                 DynamicArray<BoneBindPose> local_poses;
                 DynamicArray<Matrix4f> world_matrices;
                 DynamicArray<Matrix4f> skinning_matrices;
-                clip->sample(*mesh_renderer.skeleton, sample_time, local_poses);
-                mesh_renderer.skeleton->computeWorldMatrices(local_poses, world_matrices);
-                mesh_renderer.skeleton->computeSkinningMatrices(world_matrices, skinning_matrices);
+                clip->sample(*skeleton, sample_time, local_poses);
+                skeleton->computeWorldMatrices(local_poses, world_matrices);
+                skeleton->computeSkinningMatrices(world_matrices, skinning_matrices);
                 mesh_renderer.skinning_matrices.swap(skinning_matrices);
 
                 auto& pose = reg.get_or_emplace<AnimationPoseComponent>(entity);

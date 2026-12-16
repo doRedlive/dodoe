@@ -55,10 +55,14 @@ namespace dodoe {
         [[nodiscard]] const Vector3f& getEmissive() const { return m_emissive; }
         [[nodiscard]] Float getMetallic() const { return m_metallic; }
         [[nodiscard]] Float getRoughness() const { return m_roughness; }
-        [[nodiscard]] const PPtr<Texture2D>& getBaseColorTexture() const { return m_base_color_texture; }
-        [[nodiscard]] const PPtr<Texture2D>& getNormalTexture() const { return m_normal_texture; }
-        [[nodiscard]] const PPtr<Texture2D>& getMetallicRoughnessTexture() const { return m_metallic_roughness_texture; }
-        [[nodiscard]] const PPtr<Texture2D>& getEmissiveTexture() const { return m_emissive_texture; }
+        [[nodiscard]] const PPtr<Texture2D>& getBaseColorTexturePtr() const { return m_base_color_texture; }
+        [[nodiscard]] const PPtr<Texture2D>& getNormalTexturePtr() const { return m_normal_texture; }
+        [[nodiscard]] const PPtr<Texture2D>& getMetallicRoughnessTexturePtr() const { return m_metallic_roughness_texture; }
+        [[nodiscard]] const PPtr<Texture2D>& getEmissiveTexturePtr() const { return m_emissive_texture; }
+        [[nodiscard]] ObjectHandle getBaseColorTexture() const;
+        [[nodiscard]] ObjectHandle getNormalTexture() const;
+        [[nodiscard]] ObjectHandle getMetallicRoughnessTexture() const;
+        [[nodiscard]] ObjectHandle getEmissiveTexture() const;
 
         [[nodiscard]] Bool loadFromJson(const String& absolute_path);
         [[nodiscard]] Bool saveToJson(const String& absolute_path) const;

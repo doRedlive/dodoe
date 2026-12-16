@@ -29,7 +29,7 @@ namespace dodoe {
         }
         const auto& prev = static_cast<const SpriteRenderObject&>(previous);
         RenderObjectDirtyFlags flags = RenderObjectDirtyFlags::None;
-        if (m_uv_min_x != prev.m_uv_min_x ||
+        if (m_sprite != prev.m_sprite || m_uv_min_x != prev.m_uv_min_x ||
             m_uv_min_y != prev.m_uv_min_y ||
             m_uv_max_x != prev.m_uv_max_x ||
             m_uv_max_y != prev.m_uv_max_y ||
