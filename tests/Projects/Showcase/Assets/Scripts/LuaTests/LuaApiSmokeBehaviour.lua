@@ -1,8 +1,7 @@
 local LuaApiSmokeBehaviour = dodoe.ScriptBehaviour:extend()
 
-function LuaApiSmokeBehaviour:onStart(ctx)
+function LuaApiSmokeBehaviour:onStart()
     assert(self.gameObject and self.gameObject:isValid(), "ScriptBehaviour should provide gameObject")
-    assert(ctx.gameObject and ctx.gameObject:isValid(), "callback context should provide gameObject")
 
     self.transform = self.gameObject:getComponent(dodoe.components.TransformComponent)
     assert(self.transform ~= nil, "typed getComponent should return TransformComponent")
@@ -10,7 +9,7 @@ function LuaApiSmokeBehaviour:onStart(ctx)
     dodoe.logInfo("[LuaApiSmokeBehaviour] onStart: " .. self.gameObject:getName())
 end
 
-function LuaApiSmokeBehaviour:onUpdate(ctx, dt)
+function LuaApiSmokeBehaviour:onUpdate(dt)
     assert(type(dt) == "number", "onUpdate should receive dt")
     if not self.updated then
         local position = self.transform.position
@@ -20,7 +19,7 @@ function LuaApiSmokeBehaviour:onUpdate(ctx, dt)
     end
 end
 
-function LuaApiSmokeBehaviour:onFixedUpdate(ctx, fixedDt)
+function LuaApiSmokeBehaviour:onFixedUpdate(fixedDt)
     assert(type(fixedDt) == "number", "onFixedUpdate should receive fixedDt")
     if not self.fixedUpdated then
         self.fixedUpdated = true
@@ -28,7 +27,7 @@ function LuaApiSmokeBehaviour:onFixedUpdate(ctx, fixedDt)
     end
 end
 
-function LuaApiSmokeBehaviour:onFinalize(ctx)
+function LuaApiSmokeBehaviour:onFinalize()
     dodoe.logInfo("[LuaApiSmokeBehaviour] onFinalize")
 end
 
