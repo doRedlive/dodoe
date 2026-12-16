@@ -13,3 +13,5 @@ template<>
 LuaScriptComponent& Serializer::read(const Json& json_context, LuaScriptComponent& instance);
 
 } // namespace dodoe
+
+

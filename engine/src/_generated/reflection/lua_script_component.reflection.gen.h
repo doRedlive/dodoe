@@ -13,7 +13,7 @@ public:
     static const char* TypeName() { return "LuaScriptComponent"; }
 
     static int GetBaseClassReflectionInstanceList(dodoe::ReflectionInstance*& out_list, void* instance) {
-        (void)instance;
+        
         out_list = nullptr;
         return 0;
     }
@@ -45,14 +45,15 @@ public:
             new dodoe::ClassFuncTuple(
                 GetBaseClassReflectionInstanceList,
                 ConstructorWithJson,
-                WriteJsonByName));
+                WriteJsonByName
+            )
+        );
 
         dodoe::TypeMetaRegisterInterface::register2fieldmap(
             TypeName(),
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
-                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(
-                        static_cast<LuaScriptComponent*>(instance)->script_path)>>;
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<LuaScriptComponent*>(instance)->script_path)>>;
                     static_cast<LuaScriptComponent*>(instance)->script_path = *static_cast<FieldType*>(value);
                 },
                 [](void* instance) -> void* {
@@ -65,14 +66,14 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::String; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
-                }));
-
+                }
+            )
+        );
         dodoe::TypeMetaRegisterInterface::register2fieldmap(
             TypeName(),
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
-                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(
-                        static_cast<LuaScriptComponent*>(instance)->enabled)>>;
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<LuaScriptComponent*>(instance)->enabled)>>;
                     static_cast<LuaScriptComponent*>(instance)->enabled = *static_cast<FieldType*>(value);
                 },
                 [](void* instance) -> void* {
@@ -85,7 +86,13 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
-                }));
+                }
+            )
+        );
+
+        
+
+        
     }
 };
 
@@ -95,3 +102,5 @@ inline void RegisterAllLuaScriptComponentReflection() {
 }
 
 } // namespace dodoe::TypeFieldReflectionOperator
+
+

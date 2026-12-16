@@ -28,12 +28,12 @@ namespace dodoe {
             auto component_type = lua.new_usertype<ComponentView>("{{class_name}}", sol::no_constructor);
 {{#field_defines}}
             component_type["{{field_name}}"] = sol::property(
-                [](ComponentView& view) -> {{{field_type_cpp}}} {
+                [](ComponentView& view) -> {{&field_type_cpp}} {
                     auto* component = view.get();
-                    return component ? {{{getter_expression}}} : {{{field_type_cpp}}}{};
+                    return component ? {{&field_type_cpp}}({{&getter_expression}}) : {{&field_type_cpp}}{};
                 },
-                [](ComponentView& view, const {{{field_type_cpp}}}& value) {
-                    if (auto* component = view.get()) { {{{setter_statement}} }
+                [](ComponentView& view, const {{&field_type_cpp}}& value) {
+                    if (auto* component = view.get()) { {{&setter_statement}} }
                 });
 {{/field_defines}}
             bindings.registerComponentType<{{class_name}}>(components, "{{class_name}}");
