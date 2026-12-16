@@ -1,0 +1,65 @@
+{
+    "m_entities": [
+        {
+            "m_managed_components": [],
+            "m_name": "Main Camera",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":2051714377828465347,\"name\":\"Main Camera\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"PrimaryCamera\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"aspect_ratio\":1.7777777777777777,\"background\":[0.239215686917305,0.239215686917305,0.239215686917305,1.0],\"far_plane\":1000.0,\"fov\":60.0,\"near_plane\":0.01,\"type\":2,\"zoom\":1.0}",
+                    "m_type_name": "CameraComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 2051714377828465347
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "DesktopPet",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":2653380036811217865,\"name\":\"DesktopPet\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"default\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.0,0.0],\"sprite\":{\"asset_id\":2024587167002179841,\"sub_object_id\":1}}",
+                    "m_type_name": "SpriteRendererComponent"
+                },
+                {
+                    "m_component": "{\"script_path\":\"Scripts/DesktopPet.lua\",\"enabled\":true}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 2653380036811217865
+        }
+    ],
+    "m_name": "DesktopPet"
+}
