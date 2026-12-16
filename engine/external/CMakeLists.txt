@@ -190,7 +190,7 @@ if(NOT TARGET cutie)
     endif()
 endif()
 
-option(DODOE_PYTHON_ENABLED "Enable Python scripting support (pybind11)" OFF)
+option(DODOE_PYTHON_ENABLED "Enable Python scripting support (pybind11)" ON)
 
 if(DODOE_PYTHON_ENABLED)
     if(NOT TARGET pybind11::pybind11)
@@ -201,12 +201,50 @@ if(DODOE_PYTHON_ENABLED)
         add_subdirectory(pybind11)
         set_target_properties(pybind11_headers PROPERTIES FOLDER ${external_folder}/pybind11)
 
-        file(GLOB PYTHON_DLL "${Python_ROOT_DIR}/python3*.dll")
-        add_custom_target(DodoePythonRuntimeFiles ALL
+        file(GLOB PYTHON_DLL "${Python_ROOT_DIR}/*.dll")
+        set(DODOE_PYTHON_RUNTIME_STAMP "${BINARY_ROOT_DIR}/.dodoe_python_runtime.stamp")
+        set(DODOE_PYTHON_RUNTIME_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${BINARY_ROOT_DIR}"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 ${PYTHON_DLL}
                 "${BINARY_ROOT_DIR}/"
-            COMMENT "Copying python3*.dll to output directory"
+        )
+        if(EXISTS "${Python_ROOT_DIR}/python_lib")
+            list(APPEND DODOE_PYTHON_RUNTIME_COMMANDS
+                COMMAND ${CMAKE_COMMAND}
+                    -DSRC_LIB="${Python_ROOT_DIR}/python_lib"
+                    -DDST_LIB="${BINARY_ROOT_DIR}/python_lib"
+                    -P "${ENGINE_ROOT_DIR}/scripts/cmake/CopyPythonStdlib.cmake"
+            )
+        endif()
+        if(EXISTS "${Python_ROOT_DIR}/python_dlls")
+            list(APPEND DODOE_PYTHON_RUNTIME_COMMANDS
+                COMMAND ${CMAKE_COMMAND} -E copy_directory
+                    "${Python_ROOT_DIR}/python_dlls"
+                    "${BINARY_ROOT_DIR}/python_dlls"
+            )
+        endif()
+        file(GLOB PYTHON_PTH_FILES "${Python_ROOT_DIR}/python3*._pth")
+        if(PYTHON_PTH_FILES)
+            list(APPEND DODOE_PYTHON_RUNTIME_COMMANDS
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    ${PYTHON_PTH_FILES}
+                    "${BINARY_ROOT_DIR}/"
+            )
+        endif()
+        list(APPEND DODOE_PYTHON_RUNTIME_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E touch "${DODOE_PYTHON_RUNTIME_STAMP}"
+        )
+        add_custom_command(
+            OUTPUT "${DODOE_PYTHON_RUNTIME_STAMP}"
+            ${DODOE_PYTHON_RUNTIME_COMMANDS}
+            DEPENDS
+                ${PYTHON_DLL}
+                "${ENGINE_ROOT_DIR}/scripts/cmake/CopyPythonStdlib.cmake"
+            COMMENT "Copying Python runtime files to output directory"
+        )
+        add_custom_target(DodoePythonRuntimeFiles ALL
+            DEPENDS "${DODOE_PYTHON_RUNTIME_STAMP}"
         )
         set_target_properties(DodoePythonRuntimeFiles PROPERTIES FOLDER "Engine/Resources")
     endif()

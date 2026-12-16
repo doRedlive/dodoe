@@ -64,6 +64,7 @@
         "DODOE_EDITOR": "OFF",
         "DODOE_SCRIPTING": "OFF",
         "DODOE_CODEGEN": "OFF",
+        "DODOE_PYTHON_ENABLED": "OFF",
         "DODOE_BUILD_TESTS": "OFF"
       }
     },
@@ -79,77 +80,110 @@
       "displayName": "MSVC Editor Debug",
       "inherits": ["base-common", "gen-msvc", "cfg-debug", "mode-editor"],
       "binaryDir": "${sourceDir}/build/editor-debug",
-      "installDir": "${sourceDir}/bin/editor-debug"
+      "installDir": "${sourceDir}/bin/editor-debug",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/editor-debug"
+      }
     },
     {
       "name": "msvc-editor-release",
       "displayName": "MSVC Editor Release",
       "inherits": ["base-common", "gen-msvc", "cfg-release", "mode-editor"],
       "binaryDir": "${sourceDir}/build/editor-release",
-      "installDir": "${sourceDir}/bin/editor-release"
+      "installDir": "${sourceDir}/bin/editor-release",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/editor-release"
+      }
     },
     {
       "name": "ninja-editor-debug",
       "displayName": "Ninja Editor Debug",
       "inherits": ["base-common", "gen-ninja", "cfg-debug", "mode-editor"],
       "binaryDir": "${sourceDir}/build/editor-debug",
-      "installDir": "${sourceDir}/bin/editor-debug"
+      "installDir": "${sourceDir}/bin/editor-debug",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/editor-debug"
+      }
     },
     {
       "name": "ninja-editor-release",
       "displayName": "Ninja Editor Release",
       "inherits": ["base-common", "gen-ninja", "cfg-release", "mode-editor"],
       "binaryDir": "${sourceDir}/build/editor-release",
-      "installDir": "${sourceDir}/bin/editor-release"
+      "installDir": "${sourceDir}/bin/editor-release",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/editor-release"
+      }
     },
     {
       "name": "msvc-sandbox-debug",
       "displayName": "MSVC Sandbox Debug",
       "inherits": ["base-common", "gen-msvc", "cfg-debug", "mode-sandbox"],
       "binaryDir": "${sourceDir}/build/sandbox-debug",
-      "installDir": "${sourceDir}/bin/sandbox-debug"
+      "installDir": "${sourceDir}/bin/sandbox-debug",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/sandbox-debug"
+      }
     },
     {
       "name": "msvc-sandbox-release",
       "displayName": "MSVC Sandbox Release",
       "inherits": ["base-common", "gen-msvc", "cfg-release", "mode-sandbox"],
       "binaryDir": "${sourceDir}/build/sandbox-release",
-      "installDir": "${sourceDir}/bin/sandbox-release"
+      "installDir": "${sourceDir}/bin/sandbox-release",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/sandbox-release"
+      }
     },
     {
       "name": "ninja-sandbox-debug",
       "displayName": "Ninja Sandbox Debug",
       "inherits": ["base-common", "gen-ninja", "cfg-debug", "mode-sandbox"],
       "binaryDir": "${sourceDir}/build/sandbox-debug",
-      "installDir": "${sourceDir}/bin/sandbox-debug"
+      "installDir": "${sourceDir}/bin/sandbox-debug",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/sandbox-debug"
+      }
     },
     {
       "name": "ninja-sandbox-release",
       "displayName": "Ninja Sandbox Release",
       "inherits": ["base-common", "gen-ninja", "cfg-release", "mode-sandbox"],
       "binaryDir": "${sourceDir}/build/sandbox-release",
-      "installDir": "${sourceDir}/bin/sandbox-release"
+      "installDir": "${sourceDir}/bin/sandbox-release",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/sandbox-release"
+      }
     },
     {
       "name": "msvc-sandbox-shipping",
       "displayName": "MSVC Sandbox Shipping",
       "inherits": ["base-common", "gen-msvc", "cfg-release", "mode-sandbox", "mode-shipping"],
       "binaryDir": "${sourceDir}/build/sandbox-shipping",
-      "installDir": "${sourceDir}/bin/sandbox-shipping"
+      "installDir": "${sourceDir}/bin/sandbox-shipping",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/sandbox-shipping"
+      }
     },
     {
       "name": "msvc-renderer-debug",
       "displayName": "MSVC Renderer Debug",
       "inherits": ["base-common", "gen-msvc", "cfg-debug", "mode-renderer"],
       "binaryDir": "${sourceDir}/build/renderer-debug",
-      "installDir": "${sourceDir}/bin/renderer-debug"
+      "installDir": "${sourceDir}/bin/renderer-debug",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/renderer-debug"
+      }
     },
     {
       "name": "msvc-renderer-release",
       "displayName": "MSVC Renderer Release",
       "inherits": ["base-common", "gen-msvc", "cfg-release", "mode-renderer"],
       "binaryDir": "${sourceDir}/build/renderer-release",
-      "installDir": "${sourceDir}/bin/renderer-release"
+      "installDir": "${sourceDir}/bin/renderer-release",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/bin/renderer-release"
+      }
     }
   ],
   "buildPresets": [

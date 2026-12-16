@@ -129,7 +129,7 @@ target_link_libraries(${TARGET_NAME}
 )
 
 if(DODOE_PYTHON_ENABLED)
-    target_link_libraries(${TARGET_NAME} PUBLIC pybind11::embed)
+    target_link_libraries(${TARGET_NAME} PRIVATE pybind11::embed)
     target_link_directories(${TARGET_NAME} PRIVATE "${ENGINE_ROOT_DIR}/external/python/libs")
     target_compile_definitions(${TARGET_NAME} PUBLIC DODOE_PYTHON_ENABLED)
 endif()

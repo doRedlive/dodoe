@@ -162,7 +162,7 @@ Cakery 编辑器使用同一套分层语义（builtin → project → user 逐�
 |---|---|---|---|
 | `DODOE_EDITOR` | ON | `DODOE_EDITOR_ENABLED` | 构建 Cakery 编辑器 |
 | `DODOE_SHIPPING` | OFF | `DODOE_SHIPPING=1` | 发布构建（去掉 smoke test 等） |
-| `DODOE_PYTHON_ENABLED` | OFF | `DODOE_PYTHON_ENABLED` | Python 脚本（pybind11） |
+| `DODOE_PYTHON_ENABLED` | ON | `DODOE_PYTHON_ENABLED` | Python 脚本（pybind11） |
 | `DODOE_ENABLE_PROFILING` | ON | `DODOE_PROFILE_ENABLED=1` | Chrome trace |
 | `DODOE_ENABLE_PERF` | OFF | `DODOE_PERF_ENABLED=1` | 非 Debug 配置下的渲染性能计数 |
 | （CMake 配置类型=Debug） | — | `DODOE_DEBUG_ENABLED` / `DODOE_IMGUI_ENABLED` | Debug 构建自动定义；门控 ImGui 面板、内存诊断等调试基础设施（功能开关本身不受此限制，全构建生效） |

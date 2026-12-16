@@ -89,12 +89,18 @@ fi
 
 echo "[6/6] Python (DODOE_PYTHON_ENABLED)..."
 PY_DST="engine/external/python"
-if [ -f "$PY_DST/python3.dll" ] || [ -f "$PY_DST/libpython3.13.dylib" ] || [ -f "$PY_DST/libpython3.13.so" ]; then
-    echo "       OK"
+PY_DEV_OK=0
+if [ -f "$PY_DST/include/Python.h" ] && { [ -f "$PY_DST/python3.dll" ] || [ -f "$PY_DST/libpython3.13.dylib" ] || [ -f "$PY_DST/libpython3.13.so" ]; }; then
+    PY_DEV_OK=1
 elif command -v python3 >/dev/null 2>&1; then
-    echo "       OK (system python3)"
+    if python3 -c 'import os,sysconfig; raise SystemExit(0 if os.path.exists(os.path.join(sysconfig.get_paths()["include"],"Python.h")) else 1)' 2>/dev/null; then
+        PY_DEV_OK=1
+    fi
+fi
+if [ "$PY_DEV_OK" -eq 1 ]; then
+    echo "       OK"
 else
-    echo "       MISS  install python3.13-dev or set DODOE_PYTHON_ENABLED=OFF"
+    echo "       MISS  install python3.13-dev (headers/libs) or set DODOE_PYTHON_ENABLED=OFF"
     HAS_MISS=1
 fi
 
