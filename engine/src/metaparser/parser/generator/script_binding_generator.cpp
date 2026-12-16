@@ -29,6 +29,7 @@ namespace Generator
             std::string cpp_bind_get_ret, cpp_bind_set_ret;
             std::string cpp_bind_get_sig, cpp_bind_set_sig;
             std::string cpp_bind_get_invoke, cpp_bind_set_invoke;
+            std::string lua_getter_expression, lua_setter_statement;
             // C# NativeBindings struct field types
             std::string cs_bind_get_type, cs_bind_set_type;
         };
@@ -544,6 +545,13 @@ namespace Generator
                 }
             }
 
+            info.lua_getter_expression = hasGetter
+                ? "component->get" + info.field_name_cs + "()"
+                : "component->" + info.field_name;
+            info.lua_setter_statement = hasSetter
+                ? "component->set" + info.field_name_cs + "(value);"
+                : "component->" + info.field_name + " = value;";
+
             buildCsProxyBodies(className, info.field_name_cs, info.field_type_cs, info);
             buildCsNativeCallBodies(className, info.field_name, info.field_type_cs, info);
             buildCppBodies(className, info.field_name, info.field_name_cs, info.field_type_cs, info, hasGetter, hasSetter, hasDirtyField(field->m_parent));
@@ -567,6 +575,7 @@ namespace Generator
         TemplateManager::getInstance()->loadTemplates(m_root_path, "NativeCallsFile");
         TemplateManager::getInstance()->loadTemplates(m_root_path, "ScriptGlueFile");
         TemplateManager::getInstance()->loadTemplates(m_root_path, "PyBindingsFile");
+        TemplateManager::getInstance()->loadTemplates(m_root_path, "LuaBindingsFile");
         TemplateManager::getInstance()->loadTemplates(m_root_path, "NativeBindingsCppFile");
         TemplateManager::getInstance()->loadTemplates(m_root_path, "NativeBindingsCsFile");
     }
@@ -582,6 +591,7 @@ namespace Generator
 
             Mustache::data field_list(Mustache::data::type::list);
             Mustache::data cpp_field_list(Mustache::data::type::list);
+            Mustache::data lua_field_list(Mustache::data::type::list);
             int count = 0;
 
             for (auto field : class_temp->m_fields)
@@ -604,6 +614,19 @@ namespace Generator
                 fd.set("getter_body", info.cs_proxy_getter);
                 fd.set("setter_body", info.cs_proxy_setter);
                 field_list.push_back(fd);
+
+                if (!isObjectType(info.field_type_cpp) && info.field_type_cpp != "UUID") {
+                    Mustache::data lua_field;
+                    lua_field.set("field_name", info.field_name);
+                    const std::string lua_field_type =
+                        info.field_type_cpp == "String" || info.field_type_cpp == "std::string"
+                            ? "std::string"
+                            : info.field_type_cpp;
+                    lua_field.set("field_type_cpp", lua_field_type);
+                    lua_field.set("getter_expression", info.lua_getter_expression);
+                    lua_field.set("setter_statement", info.lua_setter_statement);
+                    lua_field_list.push_back(lua_field);
+                }
 
                 // NativeCalls.generated.cs — one wrapper method pair per field
                 Mustache::data nc;
@@ -677,6 +700,13 @@ namespace Generator
             py_class.set("is_transform", class_temp->getClassName() == "TransformComponent");
             py_class.set("field_defines", field_list);
             m_pybind_defines.push_back(py_class);
+
+            if (!lua_field_list.list_value().empty()) {
+                Mustache::data lua_class;
+                lua_class.set("class_name", class_temp->getClassName());
+                lua_class.set("field_defines", lua_field_list);
+                m_lua_component_defines.push_back(lua_class);
+            }
         }
 
         return 0;
@@ -710,6 +740,13 @@ namespace Generator
             data.set("class_defines", m_pybind_defines);
             Utils::saveFile(TemplateManager::getInstance()->renderByTemplate("PyBindingsFile", data),
                             m_out_path + "/py_bindings_components.generated.cpp");
+        }
+
+        if (m_lua_component_defines.is_list() && !m_lua_component_defines.list_value().empty()) {
+            Mustache::data data;
+            data.set("class_defines", m_lua_component_defines);
+            Utils::saveFile(TemplateManager::getInstance()->renderByTemplate("LuaBindingsFile", data),
+                            m_out_path + "/lua_bindings_components.generated.cpp");
         }
 
         if (m_native_bindings_cpp.is_list() && !m_native_bindings_cpp.list_value().empty()) {

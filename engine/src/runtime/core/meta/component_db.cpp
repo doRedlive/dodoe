@@ -215,6 +215,7 @@ namespace dodoe {
         registerComponent<SkyLightComponent>("SkyLightComponent");
         registerComponent<CircleRendererComponent>("CircleRendererComponent");
         registerComponent<LineRendererComponent>("LineRendererComponent");
+        registerComponent<LuaScriptComponent>("LuaScriptComponent");
         registerComponent<MeshRendererComponent>("MeshRendererComponent");
         registerComponent<RectRendererComponent>("RectRendererComponent");
         registerComponent<Rigidbody2DComponent>("Rigidbody2DComponent");

@@ -49,6 +49,7 @@ namespace dodoe {
         UUID m_uuid{};
 
         WorldState m_state{WorldState::Runtime};
+        Bool m_started{false};
 
         Scene* m_current_scene{nullptr};
         DynamicArray<Scope<Scene>> m_scenes{};
@@ -99,6 +100,7 @@ namespace dodoe {
         void deactivateScene(const String& name);
 
         [[nodiscard]] Scene* getScene(const String& name) const;
+        [[nodiscard]] bool containsScene(const Scene* scene) const;
 
         void setActiveScene(Scene* scene) { m_current_scene = scene; }
         [[nodiscard]] Scene* getActiveScene();

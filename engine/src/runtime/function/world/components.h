@@ -26,6 +26,7 @@
 #include "runtime/function/world/components/sphere_collider_component.h"
 #include "runtime/function/world/components/light_component.h"
 #include "runtime/function/world/components/line_renderer_component.h"
+#include "runtime/function/world/components/lua_script_component.h"
 #include "runtime/function/world/components/sky_light_component.h"
 #include "runtime/function/world/components/sprite_renderer_component.h"
 #include "runtime/function/world/components/tag_component.h"

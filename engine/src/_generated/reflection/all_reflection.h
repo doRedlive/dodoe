@@ -22,6 +22,7 @@
 #include "_generated\reflection\joint2d_component.reflection.gen.h"
 #include "_generated\reflection\light_component.reflection.gen.h"
 #include "_generated\reflection\line_renderer_component.reflection.gen.h"
+#include "_generated\reflection\lua_script_component.reflection.gen.h"
 #include "_generated\reflection\material_asset.reflection.gen.h"
 #include "_generated\reflection\mesh_renderer_component.reflection.gen.h"
 #include "_generated\reflection\prefab_instance_component.reflection.gen.h"
@@ -65,6 +66,7 @@ inline void RegisterAllReflection() {
     RegisterAllJoint2dComponentReflection();
     RegisterAllLightComponentReflection();
     RegisterAllLineRendererComponentReflection();
+    RegisterAllLuaScriptComponentReflection();
     RegisterAllMaterialAssetReflection();
     RegisterAllMeshRendererComponentReflection();
     RegisterAllPrefabInstanceComponentReflection();

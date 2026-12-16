@@ -29,6 +29,8 @@ namespace dodoe {
         Registry m_reg;
         String m_name;
         std::unordered_map<UUID, Entity> m_entity_umap{};
+        Bool m_runtime_started{false};
+        Bool m_simulation_started{false};
     public: 
 
         Scene(const SceneCreateInfo& info);
@@ -65,6 +67,7 @@ namespace dodoe {
         void destroyEntity(Entity entity);
         void addEntity(Entity entity);
         [[nodiscard]] Entity getEntity(ui32 entity_id);
+        [[nodiscard]] Entity tryGetEntityByName(const String& name) const;
         [[nodiscard]] Entity getEntityByTag(const String& tag);
         [[nodiscard]] DynamicArray<Entity> getEntitiesByTag(const String& tag);
         [[nodiscard]] DynamicArray<Entity> getEntities();

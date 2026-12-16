@@ -48,6 +48,7 @@ namespace dodoe {
 
         virtual void start(Registry& reg);
         virtual void update(Registry& reg, float dt);
+        virtual void fixedUpdate(float fixed_dt);
         virtual void finalize(Registry& reg);
 
         [[nodiscard]] virtual SystemAccess getAccess() const { return {}; }

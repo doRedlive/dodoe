@@ -21,6 +21,7 @@ namespace Generator
         Mustache::data m_cs_nativecalls_defines {Mustache::data::type::list};
         Mustache::data m_cpp_glue_defines {Mustache::data::type::list};
         Mustache::data m_pybind_defines {Mustache::data::type::list};
+        Mustache::data m_lua_component_defines {Mustache::data::type::list};
         Mustache::data m_native_bindings_cpp {Mustache::data::type::list};
         Mustache::data m_native_bindings_cs {Mustache::data::type::list};
     };

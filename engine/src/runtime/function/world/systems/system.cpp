@@ -13,6 +13,10 @@ namespace dodoe {
         (void)dt;
     }
 
+    void System::fixedUpdate(float fixed_dt) {
+        (void)fixed_dt;
+    }
+
     void System::finalize(Registry& reg) {
         (void)reg;
     }

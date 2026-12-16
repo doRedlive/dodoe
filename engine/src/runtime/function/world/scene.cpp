@@ -452,6 +452,8 @@ namespace dodoe {
     }
 
     void Scene::onRuntimeStart() {
+        if (m_runtime_started) return;
+        m_runtime_started = true;
         m_world.onRuntimeStart(m_reg);
     }
 
@@ -461,14 +463,20 @@ namespace dodoe {
     }
 
     void Scene::onRuntimeStop() {
+        if (!m_runtime_started) return;
+        m_runtime_started = false;
         m_world.onRuntimeFinalize(m_reg);
     }
 
     void Scene::onSimulationStart() {
+        if (m_simulation_started) return;
+        m_simulation_started = true;
         m_world.onSimulationStart(m_reg);
     }
 
     void Scene::onSimulationStop() {
+        if (!m_simulation_started) return;
+        m_simulation_started = false;
         m_world.onSimulationFinalize(m_reg);
     }
 
@@ -685,6 +693,15 @@ namespace dodoe {
         }
         m_entity_umap.erase(entity.uuid());
         m_reg.destroy(entity);
+    }
+
+    Entity Scene::tryGetEntityByName(const String& name) const {
+        for (const auto& [_, stored_entity] : m_entity_umap) {
+            Entity entity = stored_entity;
+            if (!entity.valid() || !entity.hasComponent<IDComponent>()) continue;
+            if (entity.name() == name) return entity;
+        }
+        return Entity();
     }
 
     Entity Scene::getEntityByTag(const String& tag) {

@@ -1,0 +1,48 @@
+#if defined(DODOE_LUA_ENABLED)
+
+#include "runtime/function/script/lua/lua_script_bindings.h"
+#include "runtime/function/world/components.h"
+
+namespace dodoe {
+
+    void RegisterLuaGeneratedComponents(LuaScriptBindings& bindings, sol::state_view lua) {
+        lua.new_usertype<Vector2i>("Vector2i", sol::constructors<Vector2i(), Vector2i(int, int)>(),
+            "x", &Vector2i::x, "y", &Vector2i::y);
+        lua.new_usertype<Vector2f>("Vector2", sol::constructors<Vector2f(), Vector2f(float, float)>(),
+            "x", &Vector2f::x, "y", &Vector2f::y);
+        lua.new_usertype<Vector3i>("Vector3i", sol::constructors<Vector3i(), Vector3i(int, int, int)>(),
+            "x", &Vector3i::x, "y", &Vector3i::y, "z", &Vector3i::z);
+        lua.new_usertype<Vector3f>("Vector3", sol::constructors<Vector3f(), Vector3f(float, float, float)>(),
+            "x", &Vector3f::x, "y", &Vector3f::y, "z", &Vector3f::z);
+        lua.new_usertype<Vector4i>("Vector4i", sol::constructors<Vector4i(), Vector4i(int, int, int, int)>(),
+            "x", &Vector4i::x, "y", &Vector4i::y, "z", &Vector4i::z, "w", &Vector4i::w);
+        lua.new_usertype<Vector4f>("Vector4", sol::constructors<Vector4f(), Vector4f(float, float, float, float)>(),
+            "x", &Vector4f::x, "y", &Vector4f::y, "z", &Vector4f::z, "w", &Vector4f::w);
+        lua.new_usertype<Color>("Color", sol::constructors<Color(), Color(float, float, float, float)>(),
+            "r", &Color::r, "g", &Color::g, "b", &Color::b, "a", &Color::a);
+
+        sol::table components = lua.create_table();
+{{#class_defines}}
+        {
+            using ComponentView = LuaScriptBindings::ComponentInstance<{{class_name}}>;
+            auto component_type = lua.new_usertype<ComponentView>("{{class_name}}", sol::no_constructor);
+{{#field_defines}}
+            component_type["{{field_name}}"] = sol::property(
+                [](ComponentView& view) -> {{{field_type_cpp}}} {
+                    auto* component = view.get();
+                    return component ? {{{getter_expression}}} : {{{field_type_cpp}}}{};
+                },
+                [](ComponentView& view, const {{{field_type_cpp}}}& value) {
+                    if (auto* component = view.get()) { {{{setter_statement}} }
+                });
+{{/field_defines}}
+            bindings.registerComponentType<{{class_name}}>(components, "{{class_name}}");
+        }
+{{/class_defines}}
+        sol::table dodoe_api = lua["dodoe"];
+        dodoe_api.set("components", components);
+    }
+
+} // namespace dodoe
+
+#endif

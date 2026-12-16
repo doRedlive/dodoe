@@ -29,10 +29,12 @@
 #include "systems/physics3d_run_sys.h"
 #include "systems/rect_renderer_run_sys.h"
 #include "systems/sprite_renderer_run_sys.h"
-#include "systems/mono_run_sys.h"
 #include "systems/tilemap_renderer_run_sys.h"
 #include "systems/transform_update_run_sys.h"
 #include "systems/ui_document_run_sys.h"
+#if defined(DODOE_LUA_ENABLED)
+#include "systems/lua_script_run_sys.h"
+#endif
 #include "components/animator_component.h"
 #include "components/joint2d_component.h"
 
@@ -287,7 +289,9 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("World::setupSystems", "startup");
         const bool is_2d_only = Application::Self().getEngineMode() == EngineMode::TwoD;
 
-        Ref<System> mono = GetScriptSystem() ? create_ref<MonoRunSystem>() : nullptr;
+#if defined(DODOE_LUA_ENABLED)
+        Ref<System> lua_scripts = create_ref<LuaScriptRunSystem>();
+#endif
         Ref<System> animator = create_ref<AnimatorRunSystem>();
         Ref<System> camera_system = create_ref<CameraRunSystem>();
         Ref<System> light_system = create_ref<LightRunSystem>();
@@ -306,7 +310,9 @@ namespace dodoe {
         Ref<System> circle_renderer = create_ref<CircleRendererRunSystem>();
         Ref<System> ui_documents = create_ref<UIDocumentRunSystem>();
 
-        registerGameplaySystem(mono);
+#if defined(DODOE_LUA_ENABLED)
+        registerGameplaySystem(lua_scripts);
+#endif
         registerRuntimeSystem(animator);
         registerRuntimeSystem(camera_system);
         registerRuntimeSystem(light_system);
@@ -356,6 +362,8 @@ namespace dodoe {
 
     void World::start() {
         DO_PROFILE_SCOPE_CATEGORY("World::start", "startup");
+        if (m_started) return;
+        m_started = true;
         enterState();
         syncFixedUpdateCallback();
     }
@@ -408,7 +416,6 @@ namespace dodoe {
 
     void World::syncFixedUpdateCallback() {
         PhysicsSystem* physics_system = GetPhysicsSystem();
-        if (!physics_system) return;
         if (m_state == WorldState::Runtime) {
             physics_system->setFixedUpdateCallback([this]() { notifyFixedUpdate(); });
         } else {
@@ -440,6 +447,9 @@ namespace dodoe {
     void World::leaveState() {
         switch (m_state) {
             case WorldState::Runtime:
+                if (ScriptSystem* script_system = GetScriptSystem()) {
+                    script_system->onRuntimeFinalize();
+                }
                 for (auto& scene : m_active_scenes) {
                     scene->onRuntimeStop();
                 }
@@ -467,6 +477,11 @@ namespace dodoe {
 
         switch (m_state) {
             case WorldState::Runtime:
+                if (!m_active_scenes.empty()) {
+                    if (ScriptSystem* script_system = GetScriptSystem()) {
+                        script_system->onRuntimeUpdate(dt);
+                    }
+                }
                 for (auto& scene : m_active_scenes) {
                     scene->onRuntimeUpdate(dt);
                 }
@@ -483,15 +498,19 @@ namespace dodoe {
 
     void World::finalize() {
         leaveState();
+        m_started = false;
     }
 
     void World::notifyFixedUpdate() {
         DO_PROFILE_SCOPE_CATEGORY("World::notifyFixedUpdate", "frame");
-        ScriptSystem* script_system = GetScriptSystem();
-        if (!script_system) return;
-        ScriptRuntime* runtime = script_system->getScriptRuntime();
-        if (runtime) {
-            runtime->onRuntimeFixedUpdate();
+        const float fixed_dt = GetPhysicsSystem()->getFixedDt();
+        if (ScriptSystem* script_system = GetScriptSystem()) {
+            script_system->onRuntimeFixedUpdate(fixed_dt);
+        }
+        for (const Ref<System>& system : m_gameplay_systems) {
+            if (system) {
+                system->fixedUpdate(fixed_dt);
+            }
         }
     }
 
@@ -541,9 +560,17 @@ namespace dodoe {
         return nullptr;
     }
 
+    bool World::containsScene(const Scene* scene) const {
+        return scene && std::any_of(m_scenes.begin(), m_scenes.end(), [scene](const auto& owned_scene) {
+            return owned_scene && owned_scene.get() == scene;
+        });
+    }
+
     Scene* World::getActiveScene() {
-        if (!m_current_scene && !m_active_scenes.empty()) {
-            m_current_scene = m_active_scenes.front();
+        const bool current_is_active = m_current_scene &&
+            std::find(m_active_scenes.begin(), m_active_scenes.end(), m_current_scene) != m_active_scenes.end();
+        if (!current_is_active) {
+            m_current_scene = m_active_scenes.empty() ? nullptr : m_active_scenes.front();
         }
         return m_current_scene;
     }
@@ -582,18 +609,18 @@ namespace dodoe {
             scene = createScene(scene_name);
         }
 
-        if (std::find(m_active_scenes.begin(), m_active_scenes.end(), scene) == m_active_scenes.end()) {
-            activateScene(scene->getName());
+        if (needs_deserialize) {
+            scene->deserialize(scene_res);
+            DO_PROFILE_MARK("World::loadScene.deserialize", "startup");
+            ResourceManager::Self().resolveRuntimeReferences(scene->registry());
         }
 
         if (is_single || m_current_scene == nullptr) {
             setActiveScene(scene);
         }
 
-        if (needs_deserialize) {
-            scene->deserialize(scene_res);
-            DO_PROFILE_MARK("World::loadScene.deserialize", "startup");
-            ResourceManager::Self().resolveRuntimeReferences(scene->registry());
+        if (std::find(m_active_scenes.begin(), m_active_scenes.end(), scene) == m_active_scenes.end()) {
+            activateScene(scene->getName());
         }
 
         return scene;
@@ -629,6 +656,13 @@ namespace dodoe {
         }
 
         m_active_scenes.push_back(scene);
+        if (m_started) {
+            if (m_state == WorldState::Runtime) {
+                scene->onRuntimeStart();
+            } else if (m_state == WorldState::Simulation) {
+                scene->onSimulationStart();
+            }
+        }
     }
 
     void World::deactivateScene(const String& name) {
@@ -638,7 +672,16 @@ namespace dodoe {
             DO_ERROR("Scene '{}' is not active!", name);
             return;
         }
+        Scene* scene = *it;
+        if (m_state == WorldState::Runtime) {
+            scene->onRuntimeStop();
+        } else if (m_state == WorldState::Simulation) {
+            scene->onSimulationStop();
+        }
         m_active_scenes.erase(it);
+        if (m_current_scene == scene) {
+            m_current_scene = m_active_scenes.empty() ? nullptr : m_active_scenes.front();
+        }
     }
 
     void World::registerRuntimeSystem(Ref<System> system) {
@@ -669,6 +712,9 @@ namespace dodoe {
     void World::onRuntimeStart(Registry& reg) {
         DO_PROFILE_SCOPE_CATEGORY("World::onRuntimeStart", "startup");
         ResourceManager::Self().resolveRuntimeReferences(reg);
+        if (ScriptSystem* script_system = GetScriptSystem()) {
+            script_system->onRuntimeStart();
+        }
         for (auto& sys : m_gameplay_systems) {
             if (sys) {
                 sys->start(reg);
