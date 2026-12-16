@@ -4,6 +4,7 @@
 
 #include "runtime/core/application.h"
 #include "runtime/core/context/system_context.h"
+#include "runtime/core/project/project.h"
 
 #include "runtime/function/script/script_system.h"
 #include "runtime/function/world/world.h"
@@ -22,6 +23,17 @@ namespace sandbox {
     }
 
     void SandboxLayer::attach() {
+        auto* scripts = dodoe::GetScriptSystem();
+        if (!scripts) {
+            DO_ERROR("SandboxLayer: ScriptSystem unavailable");
+            return;
+        }
+        const dodoe::FsPath script_path = dodoe::Project::ActiveProject()
+            ? dodoe::Project::ProjectDirectory() / "Assets" / "Scripts" / "showcase_python_test.py"
+            : dodoe::FsPath{DODOE_ROOT} / "tests/Projects/Showcase/Assets/Scripts/showcase_python_test.py";
+        if (!scripts->Execute(script_path)) {
+            DO_ERROR("SandboxLayer: failed to execute '{}'", script_path.string());
+        }
         // auto* world = dodoe::GetWorld();
         // if (!world) {
         //     return;
