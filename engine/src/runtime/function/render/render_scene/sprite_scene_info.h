@@ -151,7 +151,6 @@ namespace dodoe {
         UInt32 m_atlas_index{0};
         Bool m_visible{true};
 
-        // 批量模式数据（Scope 间接持有，单 sprite 场景零开销）
         Scope<DynamicArray<SpriteInstance>> m_instances{};
         DynamicArray<ObjectHandle> m_batch_atlases{};
         Vector3f m_bounds_center{0.0f};

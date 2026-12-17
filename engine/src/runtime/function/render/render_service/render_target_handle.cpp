@@ -138,7 +138,7 @@ namespace dodoe {
             tex_desc.setClearValue(ca.clear_color);
             tex_desc.setDebugName(ca.debug_name);
 
-            m_color_textures.push_back(GDrawCommandList.createTexture(tex_desc));
+            m_color_textures.push_back(GetRenderResourceCommands().createTexture(tex_desc));
         }
 
         if (m_desc.has_depth) {
@@ -155,7 +155,7 @@ namespace dodoe {
             depth_desc.setClearValue(GfxColor(m_desc.clear_depth, 0.0f, 0.0f, 0.0f));
             depth_desc.setDebugName(m_desc.depth_debug_name);
 
-            m_depth_texture = GDrawCommandList.createTexture(depth_desc);
+            m_depth_texture = GetRenderResourceCommands().createTexture(depth_desc);
         }
         // DO_DEBUG("RenderTargetHandle: created {} color texture(s){}",
         //     m_color_textures.size(), m_depth_texture ? " and depth texture" : "");

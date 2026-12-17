@@ -4,6 +4,8 @@
 
 #include "runtime/function/graphics/gfx.h"
 
+#include <limits>
+
 namespace dodoe {
 
     class GfxContext;
@@ -54,7 +56,8 @@ namespace dodoe {
     public:
 
         DescriptorIndex createDescriptor(GfxBindingSetItem item);
-        DescriptorIndex createDescriptor(DrawCommandList& commands, const GfxTextureHandle& texture);
+        DescriptorIndex createDescriptor(DrawCommandList& commands, const GfxTextureHandle& texture,
+                                         UInt32 requested_slot = (std::numeric_limits<UInt32>::max)());
         void releaseDescriptor(DescriptorIndex index);
         UInt32 allocateSlot();
         [[nodiscard]] GfxDescriptorTable* getDescriptorTable() const { return descriptor_table_; }

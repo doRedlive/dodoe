@@ -326,10 +326,8 @@ namespace dodoe {
 
 	void Memory::ResetFrame() {
 		DO_PROFILE_SCOPE_CATEGORY("Memory::ResetFrame", "memory");
-		std::lock_guard<std::mutex> lock(s_thread_allocators_mutex);
-		for (auto* ta : s_thread_allocators) {
-			ta->frame.reset();
-		}
+		ThreadAllocator& ta = threadAllocator();
+		ta.frame.reset();
 		for (int g = 0; g < static_cast<int>(AllocTag::Count); ++g) {
 			auto& stats = s_tier_stats[static_cast<int>(AllocTier::Frame)][g];
 			stats.current_bytes.store(0, std::memory_order_relaxed);
@@ -337,6 +335,7 @@ namespace dodoe {
 			stats.dealloc_count.store(0, std::memory_order_relaxed);
 		}
 		AdvanceFrameEpoch();
+		ta.last_reset_epoch.store(CurrentFrameEpoch(), std::memory_order_release);
 	}
 
 } // namespace dodoe

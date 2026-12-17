@@ -138,7 +138,7 @@ namespace dodoe {
 
                 const auto* texture_manager = ctx.getTextureManager();
                 const auto* brdf_lut = texture_manager->getBrdfLut();
-                const auto* fallback_texture = texture_manager->getFallback();
+                const auto* fallback_texture = texture_manager->getFallbackTexture2D();
                 const GfxTextureHandle brdf_lut_handle = brdf_lut
                     ? brdf_lut->getGpuHandle()
                     : (fallback_texture ? fallback_texture->getGpuHandle() : GfxTextureHandle{});

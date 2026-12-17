@@ -53,7 +53,7 @@ namespace dodoe {
         }
         const BaselineSceneTextures& textures = *frame.textures;
         const auto* texture_manager = scene.getTextureManager();
-        const GfxTextureHandle fallback_shadow_texture = texture_manager->getFallback()->getGpuHandle();
+        const GfxTextureHandle fallback_shadow_texture = texture_manager->getFallbackTexture2D()->getGpuHandle();
         const GfxTextureHandle brdf_lut_handle = texture_manager->getBrdfLut()->getGpuHandle();
 
         for (Size_t i = 0; i < lights.lights.size(); ++i) {

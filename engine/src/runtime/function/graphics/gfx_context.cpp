@@ -219,7 +219,6 @@ namespace dodoe {
             m_main_surface->shutdown();
             m_main_surface.reset();
         }
-        GDrawCommandList.shutdown();
         if (m_pipeline_cache) {
             m_pipeline_cache->shutdown();
             m_pipeline_cache.reset();

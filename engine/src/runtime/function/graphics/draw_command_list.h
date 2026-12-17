@@ -11,7 +11,6 @@
 #include <cstddef>
 #include <cstring>
 #include <deque>
-#include <mutex>
 #include <new>
 #include <type_traits>
 #include <utility>
@@ -64,7 +63,6 @@ namespace dodoe {
 
     private:
         GfxDeviceHandle m_device{};
-        std::mutex m_record_mutex{};
         DynamicArray<GfxResourceRealizeEntry> m_realize_plan{};
         UnorderedSet<const void*> m_realize_resources{};
 
@@ -76,7 +74,6 @@ namespace dodoe {
 
         template <typename TCommand, typename... TArgs>
         TCommand& recordCommand(TArgs&&... args) {
-            std::lock_guard<std::mutex> lock(m_record_mutex);
             return enqueue<TCommand>(std::forward<TArgs>(args)...);
         }
 
@@ -164,19 +161,11 @@ namespace dodoe {
         void dispatchIndirect(UInt32 offset_bytes);
 
         GfxTextureHandle createTexture(const GfxTextureDesc& desc, const void* data = nullptr, Size_t data_size = 0);
-        GfxStagingTextureHandle createStagingTexture(const GfxTextureDesc& desc, GfxCpuAccessMode cpu_access);
-        void* mapStagingTexture(const GfxStagingTextureHandle& texture, const GfxTextureSlice& slice, GfxCpuAccessMode cpu_access, Size_t* out_row_pitch);
-        void unmapStagingTexture(const GfxStagingTextureHandle& texture);
         GfxBufferHandle createBuffer(const GfxBufferDesc& desc, const void* data = nullptr, Size_t data_size = 0);
         GfxFramebufferHandle createFramebuffer(const GfxFramebufferDesc& desc);
         GfxBindingSetHandle createBindingSet(const GfxLogicalBindingSetDesc& desc, const GfxBindingLayoutHandle& layout);
         GfxGraphicsPipelineHandle createGraphicsPipeline(const GfxGraphicsPipelineDesc& desc, const GfxFramebufferInfo& framebuffer_info);
         DescriptorIndex createDescriptor(GfxDescriptorTableHandle descriptor_table, GfxTextureHandle texture, UInt32 slot);
-
-        GfxSamplerHandle createSampler(const GfxSamplerDesc& desc);
-        GfxBindingLayoutHandle createBindingLayout(const GfxBindingLayoutDesc& desc);
-        GfxInputLayoutHandle createInputLayout(const GfxVertexAttributeDesc* attributes, UInt32 count, GfxShaderHandle shader);
-        GfxShaderHandle createShader(const GfxShaderDesc& desc, const void* data, Size_t data_size);
 
     private:
 #define GFX_DRAW_CMD(Name) struct Name final : CommandImpl<Name>
@@ -191,7 +180,6 @@ namespace dodoe {
             static Size_t CalcSize(Size_t s) { return alignUp(sizeof(TDerived) + s, alignof(TDerived)); }
             template <typename... A>
             static TDerived& Create(DrawCommandList& cl, Size_t ds, const void* d, A&&... a) {
-                std::lock_guard<std::mutex> lock(cl.m_record_mutex);
                 void* m = cl.allocate(CalcSize(ds), alignof(TDerived));
                 auto* c = new (m) TDerived(std::forward<A>(a)..., ds);
                 if (d && ds > 0) std::memcpy(c->mutableData(), d, ds);
@@ -278,6 +266,16 @@ namespace dodoe {
         [[nodiscard]] static Size_t alignUp(Size_t value, Size_t alignment);
     };
 
-    extern DrawCommandList GDrawCommandList;
+    class ResourceCommandRecordingScope {
+        DrawCommandList* m_previous{nullptr};
+    public:
+        explicit ResourceCommandRecordingScope(DrawCommandList& commands);
+        ~ResourceCommandRecordingScope();
+        ResourceCommandRecordingScope(const ResourceCommandRecordingScope&) = delete;
+        ResourceCommandRecordingScope& operator=(const ResourceCommandRecordingScope&) = delete;
+    };
+
+    [[nodiscard]] DrawCommandList& GetRenderResourceCommands();
+    [[nodiscard]] GfxDeviceHandle GetRenderResourceDevice();
 
 } // dodoe

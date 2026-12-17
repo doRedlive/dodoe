@@ -46,10 +46,13 @@ namespace dodoe {
 
     void TestPass::build(RenderGraphBuilder& graph,
                           const RenderPassBuildContext& context) {
-        GfxTextureHandle test_texture{};
-        if (auto* texture = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID("engine/res/pictures/grm.jpg"))) {
-            test_texture = texture->getGpuHandle();
-        }
+        const FileID texture_path("engine/res/pictures/grm.jpg");
+        auto& resources = ResourceManager::Self();
+        resources.requestLoadByPath<Texture2D>(texture_path);
+        const Texture2D* texture = resources.findLoadedByPath<Texture2D>(texture_path);
+        if (!texture) return;
+        const GfxTextureHandle test_texture = texture->getGpuHandle();
+        if (!test_texture) return;
 
         graph.addPass<TestPassParameters>(
             "TestTrianglePass",

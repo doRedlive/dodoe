@@ -43,7 +43,8 @@ namespace dodoe {
         m_gfx = GfxContext::Create({window->getNativeWindow(), backend_api, enable_validation,
             RenderSettings::GetFeatureSettings(), window->isHostMode() ? window->getNativeHandle() : nullptr,
             static_cast<UInt32>(init_pixel.x), static_cast<UInt32>(init_pixel.y)});
-        GDrawCommandList.setDevice(*m_gfx);
+        m_resource_commands.setDevice(*m_gfx);
+        ResourceCommandRecordingScope resource_scope(m_resource_commands);
 
         m_frame_scheduler = RenderFrameScheduler::Create({m_gfx->getDevice()});
         m_shared_render_service = SharedRenderService::Create({m_gfx.get()});
@@ -68,11 +69,7 @@ namespace dodoe {
             m_render_thread.reset();
         }
         (void)acquireApplicationGraphicsContext();
-        DO_PROFILE_MARK("RenderSystem::shutdown.releaseQueues", "shutdown");
-        RenderFramePacket leftover_packet;
-        while (m_frame_packet_queue.tryPop(leftover_packet)) {
-        }
-        m_frame_packet_queue.close();
+        ResourceCommandRecordingScope resource_scope(m_resource_commands);
         m_command_recorder.clear();
         m_gfx->waitForIdle();
         m_retired_command_lists.clear();
@@ -82,6 +79,7 @@ namespace dodoe {
         RenderFrameScheduler::Destroy(m_frame_scheduler);
         RenderScene::Destroy(m_render_scene);
         SharedRenderService::Destroy(m_shared_render_service);
+        m_resource_commands.shutdown();
         m_gfx->waitForIdle();
         m_gfx->clearGarbage();
         GfxContext::Destroy(m_gfx);
@@ -93,7 +91,14 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::stopRenderThread", "shutdown");
         if (m_render_thread) {
             m_render_thread->stop();
+            if (!acquireApplicationGraphicsContext()) {
+                DO_ERROR("RenderSystem failed to reacquire graphics context for teardown");
+            }
         }
+    }
+
+    void RenderSystem::waitForRenderIdle() {
+        if (m_render_thread) m_render_thread->waitIdle();
     }
 
     void RenderSystem::setBaselineRendererHook(std::function<void(GfxContext&, UInt32, RenderViewFamily&, RenderScene&)> hook) {
@@ -154,38 +159,31 @@ namespace dodoe {
         }
 #endif
         m_command_recorder.collectInto(packet);
-        m_frame_packet_queue.push(std::move(packet));
-
-        if (RenderSettings::IsSingleThread()) {
-            m_render_thread->executeFrameOnce();
-        } else {
-            m_render_thread->submitFrame();
+        const Bool single_thread = RenderSettings::IsSingleThread();
+        Ref<RenderFramePacket> frame_packet = create_ref<RenderFramePacket>(std::move(packet));
+        if (!m_render_thread->submitFrame(RenderFrameTask([this, single_thread, frame_packet]() mutable {
+            if (single_thread) renderFrame(*frame_packet);
+            else renderFrameOnRenderThread(std::move(*frame_packet));
+        }))) {
+            DO_ERROR("RenderSystem: frame submitted after render thread stopped");
         }
     }
 
     void RenderSystem::setupRenderThreading() {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::setupRenderThreading", "startup");
-        if (RenderSettings::IsSingleThread()) {
-            m_render_thread = create_scope<RenderThread>(RenderFrameTask([this] {
-                renderFrame();
-            }));
-            m_render_thread->start(false);
-            DO_INFO("Single-thread rendering initialized.");
-            return;
-        }
-
-        releaseApplicationGraphicsContext();
-        m_render_thread = create_scope<RenderThread>(RenderFrameTask([this] {
-            renderFrameOnRenderThread();
-        }), RenderFrameTask([this] {
-            releaseApplicationGraphicsContext();
-            m_context_acquired = false;
-        }));
-        m_render_thread->start(true);
-        DO_INFO("Dual-thread rendering initialized.");
+        const Bool spawn_thread = !RenderSettings::IsSingleThread();
+        if (spawn_thread) releaseApplicationGraphicsContext();
+        m_render_thread = create_scope<RenderThread>([this, spawn_thread] {
+            if (spawn_thread) {
+                releaseApplicationGraphicsContext();
+                m_context_acquired = false;
+            }
+        });
+        m_render_thread->start(spawn_thread);
+        DO_INFO("{} rendering initialized.", spawn_thread ? "Dual-thread" : "Single-thread");
     }
 
-    void RenderSystem::renderFrameOnRenderThread() {
+    void RenderSystem::renderFrameOnRenderThread(RenderFramePacket&& packet) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::renderFrameOnRenderThread", "frame");
         if (!m_context_acquired) {
             if (!acquireApplicationGraphicsContext()) {
@@ -194,7 +192,7 @@ namespace dodoe {
             }
             m_context_acquired = true;
         }
-        renderFrame();
+        renderFrame(packet);
     }
 
     void RenderSystem::applyRenderPathCommand(RenderPathCommand& cmd) {
@@ -213,26 +211,43 @@ namespace dodoe {
             static_cast<int>(cmd.pipeline), static_cast<Bool>(cmd.baseline));
     }
 
-    void RenderSystem::renderFrame() {
+    void RenderSystem::renderFrame(RenderFramePacket& packet) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::renderFrame", "frame");
         GfxRenderScope render_scope;
+        ResourceCommandRecordingScope resource_scope(m_resource_commands);
         releaseCompletedCommandLists();
         Memory::ResetFrame();
         RenderFrameCounters::Self().reset();
-
-        RenderFramePacket packet;
-        resolveFramePacket(packet);
+        applyRenderPathCommand(packet.render_path);
+#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
+        struct ActiveImGuiPacketScope {
+            explicit ActiveImGuiPacketScope(const ImGuiRenderPacket& imgui) {
+                ImGuiBuilder::SetActiveRenderPacket(&imgui);
+            }
+            ~ActiveImGuiPacketScope() { ImGuiBuilder::SetActiveRenderPacket(nullptr); }
+        } active_imgui_packet(packet.imgui);
+#endif
+        {
+            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::stageResourceCommands", "render-command");
+            for (auto& cmd : packet.resource_commands) {
+                stageResourceCommand(cmd);
+            }
+        }
+        {
+            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::applySceneCommands", "render-command");
+            for (auto& cmd : packet.scene_commands) {
+                applySceneCommand(*m_render_scene, cmd);
+            }
+        }
 
         const Vector2i window_size = packet.frame.window_size;
         const Vector2i pixel_size  = packet.frame.pixel_size;
-        if (pixel_size.x <= 0 || pixel_size.y <= 0) {
-            return;
-        }
-        if (!prepareRenderTargets(packet, window_size, pixel_size)) {
-            return;
-        }
+        if (pixel_size.x <= 0 || pixel_size.y <= 0) return;
+        if (!prepareRenderTargets(packet, window_size, pixel_size)) return;
 
-        const Bool defer_uploads = applyFrameCommands(packet);
+        Bool uploads_ready = true;
+        const Bool defer_uploads = applyFrameCommands(uploads_ready);
+        if (!uploads_ready) return;
 
         UInt32 image_index = 0;
         if (!m_gfx->acquireNextSwapchainImage(image_index)) {
@@ -253,19 +268,6 @@ namespace dodoe {
         presentFrame(frame_ctx);
         recordFrameTelemetry(frame_ctx, packet.frame.frame_delta, frame_start_us);
         renderViewportOverlays(packet);
-    }
-
-    void RenderSystem::resolveFramePacket(RenderFramePacket& packet) {
-        DO_PROFILE_SCOPE_CATEGORY("RenderSystem::resolveFramePacket", "frame");
-        if (!m_frame_packet_queue.tryPop(packet)) {
-            packet.frame = m_last_frame_command;
-        } else {
-            m_last_frame_command = packet.frame;
-        }
-        applyRenderPathCommand(packet.render_path);
-#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
-        ImGuiBuilder::SetActiveRenderPacket(&packet.imgui);
-#endif//DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED
     }
 
     Bool RenderSystem::prepareRenderTargets(const RenderFramePacket& packet,
@@ -304,35 +306,25 @@ namespace dodoe {
         return true;
     }
 
-    Bool RenderSystem::applyFrameCommands(RenderFramePacket& packet) {
+    Bool RenderSystem::applyFrameCommands(Bool& uploads_ready) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::applyFrameCommands", "render-command");
-        {
-            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::stageResourceCommands", "render-command");
-            for (auto& cmd : packet.resource_commands) {
-                stageResourceCommand(cmd);
-            }
-        }
-
         const RenderingPipelineType pipeline_type = RenderSettings::GetRenderingPipelineType();
         const Bool defer_uploads = !RenderSettings::IsEnableBaselineRender() &&
             (pipeline_type == RenderingPipelineType::Only2D || pipeline_type == RenderingPipelineType::OnlyGUI);
         if (!defer_uploads) {
             DO_PROFILE_SCOPE_CATEGORY("RenderSystem::executeDeferredCommands", "render-command");
-            auto pending = GDrawCommandList.detachRecordedCommands();
-            if (!pending.isEmpty() || !pending.getRealizePlan().empty()) {
+            m_pending_resource_commands.setDevice(m_gfx->getDevice());
+            m_pending_resource_commands.append(m_resource_commands.detachRecordedCommands());
+            if (!m_pending_resource_commands.isEmpty() || !m_pending_resource_commands.getRealizePlan().empty()) {
                 auto& gfx_cmd = m_gfx->getCommandList();
                 gfx_cmd->open();
-                SubmissionExecutor::PrepareAndReplay(pending, m_gfx->getDevice(), *gfx_cmd);
+                uploads_ready = SubmissionExecutor::PrepareAndReplay(
+                    m_pending_resource_commands, m_gfx->getDevice(), *gfx_cmd);
                 gfx_cmd->close();
-                m_gfx->getDevice()->executeCommandList(gfx_cmd);
-            }
-            retireCommandList(std::move(pending));
-        }
-
-        {
-            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::applySceneCommands", "render-command");
-            for (auto& cmd : packet.scene_commands) {
-                applySceneCommand(*m_render_scene, cmd);
+                if (uploads_ready) {
+                    m_gfx->getDevice()->executeCommandList(gfx_cmd);
+                    retireCommandList(m_pending_resource_commands.detachRecordedCommands());
+                }
             }
         }
         return defer_uploads;
@@ -353,7 +345,7 @@ namespace dodoe {
             // Keep one-shot uploads until they have actually been submitted.
             // A failed frame must not discard texture initialization data.
             m_pending_resource_commands.setDevice(m_gfx->getDevice());
-            m_pending_resource_commands.append(GDrawCommandList.detachRecordedCommands());
+            m_pending_resource_commands.append(m_resource_commands.detachRecordedCommands());
         }
         return frame_ctx;
     }
@@ -411,7 +403,7 @@ namespace dodoe {
         auto gfx_device = m_gfx->getDevice();
 
         if (defer_uploads) {
-            m_pending_resource_commands.append(GDrawCommandList.detachRecordedCommands());
+            m_pending_resource_commands.append(m_resource_commands.detachRecordedCommands());
         }
         const Bool uploads_ready = !defer_uploads ||
             SubmissionExecutor::PrepareResources(m_pending_resource_commands, gfx_device);
@@ -511,8 +503,8 @@ namespace dodoe {
     void RenderSystem::stageResourceCommand(ResourceCommand& cmd) {
         switch (cmd.type) {
         case ResourceCommandType::CreateTexture:
-            if (auto* texture_manager = m_shared_render_service->getTextureManager()) {
-                (void)texture_manager->stageTexture(cmd);
+            if (auto* gpu_texture_manager = m_shared_render_service->getGfxTextureManager()) {
+                (void)gpu_texture_manager->stageTexture(cmd);
             }
             break;
         case ResourceCommandType::CreateBuffer:

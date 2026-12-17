@@ -2,6 +2,8 @@
 
 #include "frame_staging_allocator.h"
 
+#include <limits>
+
 namespace dodoe {
 
 #ifdef DODOE_PERF_ENABLED
@@ -14,10 +16,10 @@ namespace dodoe {
         stats.allocator_count = s_instances.size();
         for (FrameStagingAllocator* allocator : s_instances) {
             stats.total_bytes += allocator->m_ring_size;
-            stats.used_bytes += allocator->m_head;
-            stats.peak_used_bytes += allocator->m_peak_used_bytes;
-            stats.stall_count += allocator->m_stall_count;
-            stats.overflow_count += allocator->m_overflow_count;
+            stats.used_bytes += allocator->m_head.load(std::memory_order_relaxed);
+            stats.peak_used_bytes += allocator->m_peak_used_bytes.load(std::memory_order_relaxed);
+            stats.stall_count += allocator->m_stall_count.load(std::memory_order_relaxed);
+            stats.overflow_count += allocator->m_overflow_count.load(std::memory_order_relaxed);
         }
         return stats;
     }
@@ -84,36 +86,52 @@ namespace dodoe {
     }
 
     FrameStagingAllocator::Allocation FrameStagingAllocator::allocate(UInt64 size, UInt64 alignment) {
-        UInt64 aligned_offset = (m_head + alignment - 1) & ~(alignment - 1);
-        UInt64 aligned_size = (size + alignment - 1) & ~(alignment - 1);
-
-        if (aligned_offset + aligned_size > m_ring_size) {
-            if (aligned_size > m_ring_size) {
-                m_overflow_count++;
-                DO_ERROR("FrameStagingAllocator::allocate: requested size exceeds total ring capacity");
-                return {};
-            }
-            m_stall_count++;
-            DO_WARN("FrameStagingAllocator::allocate: ring buffer exhausted for this frame");
+        if (size == 0 || alignment == 0 || (alignment & (alignment - 1)) != 0) {
+            DO_ERROR("FrameStagingAllocator::allocate: invalid size or alignment");
+            return {};
+        }
+        const UInt64 mask = alignment - 1;
+        if (size > m_ring_size || size > std::numeric_limits<UInt64>::max() - mask) {
+            m_overflow_count.fetch_add(1, std::memory_order_relaxed);
+            DO_ERROR("FrameStagingAllocator::allocate: requested size exceeds total ring capacity");
+            return {};
+        }
+        const UInt64 aligned_size = (size + mask) & ~mask;
+        if (aligned_size > m_ring_size) {
+            m_overflow_count.fetch_add(1, std::memory_order_relaxed);
+            DO_ERROR("FrameStagingAllocator::allocate: requested size exceeds total ring capacity");
             return {};
         }
 
-        Allocation alloc;
-        alloc.buffer = m_ring_buffer;
-        alloc.offset = aligned_offset;
-        alloc.size = aligned_size;
-        alloc.mapped_data = m_mapped_base + aligned_offset;
-
-        m_head = aligned_offset + aligned_size;
+        UInt64 head = m_head.load(std::memory_order_relaxed);
+        UInt64 aligned_offset = 0;
+        UInt64 next_head = 0;
+        for (;;) {
+            if (head > std::numeric_limits<UInt64>::max() - mask) break;
+            aligned_offset = (head + mask) & ~mask;
+            if (aligned_offset > m_ring_size || aligned_size > m_ring_size - aligned_offset) break;
+            next_head = aligned_offset + aligned_size;
+            if (m_head.compare_exchange_weak(head, next_head, std::memory_order_relaxed)) {
+                Allocation alloc;
+                alloc.buffer = m_ring_buffer;
+                alloc.offset = aligned_offset;
+                alloc.size = aligned_size;
+                alloc.mapped_data = m_mapped_base + aligned_offset;
 #ifdef DODOE_PERF_ENABLED
-        m_peak_used_bytes = std::max(m_peak_used_bytes, m_head);
+                UInt64 peak = m_peak_used_bytes.load(std::memory_order_relaxed);
+                while (peak < next_head && !m_peak_used_bytes.compare_exchange_weak(
+                    peak, next_head, std::memory_order_relaxed)) {}
 #endif
-
-        return alloc;
+                return alloc;
+            }
+        }
+        m_stall_count.fetch_add(1, std::memory_order_relaxed);
+        DO_WARN("FrameStagingAllocator::allocate: ring buffer exhausted for this frame");
+        return {};
     }
 
     void FrameStagingAllocator::reset() {
-        m_head = 0;
+        m_head.store(0, std::memory_order_relaxed);
     }
 
 } // namespace dodoe

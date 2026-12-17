@@ -168,10 +168,10 @@ namespace dodoe {
         m_copy_in_flight = false;
         UInt32 slot = 0;
         Size_t row_pitch = 0;
-        if (void* data = GDrawCommandList.mapStagingTexture(m_staging_texture,
+        if (void* data = GetRenderResourceDevice()->mapStagingTexture(m_staging_texture.Get(),
                 GfxTextureSlice().setSize(1, 1), GfxCpuAccessMode::Read, &row_pitch)) {
             slot = *static_cast<const UInt32*>(data);
-            GDrawCommandList.unmapStagingTexture(m_staging_texture);
+            GetRenderResourceDevice()->unmapStagingTexture(m_staging_texture.Get());
         }
         UInt64 entity_uuid = 0;
         if (slot != 0 && static_cast<Size_t>(slot - 1) < m_pick_ids.size()) {
@@ -218,7 +218,7 @@ namespace dodoe {
                 .setFormat(GfxFormat::R32_UINT)
                 .setWidth(1)
                 .setHeight(1);
-            m_staging_texture = GDrawCommandList.createStagingTexture(staging_desc, GfxCpuAccessMode::Read);
+            m_staging_texture = GetRenderResourceDevice()->createStagingTexture(staging_desc, GfxCpuAccessMode::Read);
         }
         const auto* mesh_ext = context.view.getExtension<MeshViewExtension>();
         const auto& primitive_indices = mesh_ext

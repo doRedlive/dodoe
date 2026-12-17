@@ -262,7 +262,7 @@ namespace dodoe {
             while (new_capacity * sizeof(Matrix4f) < required_bytes) {
                 new_capacity *= 2;
             }
-            m_skinning_buffer = GDrawCommandList.createBuffer(
+            m_skinning_buffer = GetRenderResourceCommands().createBuffer(
                 GfxBufferDesc()
                     .setByteSize(new_capacity * static_cast<UInt32>(sizeof(Matrix4f)))
                     .setStructStride(sizeof(Matrix4f))
@@ -271,7 +271,7 @@ namespace dodoe {
             m_skinning_matrix_capacity = new_capacity;
         }
 
-        GDrawCommandList.writeBuffer(m_skinning_buffer, matrices.data(), required_bytes, 0);
+        GetRenderResourceCommands().writeBuffer(m_skinning_buffer, matrices.data(), required_bytes, 0);
     }
 
     void RenderScene::flushUpdates(DrawCommandList& cmd_list) {

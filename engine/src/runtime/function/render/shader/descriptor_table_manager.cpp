@@ -23,8 +23,8 @@ namespace dodoe {
         bindless_layout_desc.registerSpaces = {
             GfxBindingLayoutItem::Texture_SRV(static_cast<UInt32>(ShaderParameterSet::Bindless))
         };
-        auto bindless_layout = GDrawCommandList.getDevice()->createBindlessLayout(bindless_layout_desc);
-        descriptor_table_ = GDrawCommandList.getDevice()->createDescriptorTable(bindless_layout);
+        auto bindless_layout = gfx_->getDevice()->createBindlessLayout(bindless_layout_desc);
+        descriptor_table_ = gfx_->getDevice()->createDescriptorTable(bindless_layout);
         if (!descriptor_table_) return false;
 
         size_t capacity = descriptor_table_->getCapacity();
@@ -70,7 +70,7 @@ namespace dodoe {
 
         if (!has_free_slot) {
             ui32 new_capacity = ((std::max)(64u, capacity * 2));
-            GDrawCommandList.getDevice()->resizeDescriptorTable(descriptor_table_, new_capacity);
+            gfx_->getDevice()->resizeDescriptorTable(descriptor_table_, new_capacity);
             allocated_descriptors_.resize(new_capacity);
             descriptors_.resize(new_capacity);
 
@@ -84,7 +84,7 @@ namespace dodoe {
         search_start_ = index + 1;
         allocated_descriptors_[index] = true;
 
-        GDrawCommandList.getDevice()->writeDescriptorTable(descriptor_table_, item);
+        gfx_->getDevice()->writeDescriptorTable(descriptor_table_, item);
 
         if (item.resourceHandle) { item.resourceHandle->AddRef(); }
 
@@ -94,9 +94,28 @@ namespace dodoe {
         return index;
     }
 
-    DescriptorIndex DescriptorTableManager::createDescriptor(DrawCommandList& commands, const GfxTextureHandle& texture) {
+    DescriptorIndex DescriptorTableManager::createDescriptor(
+        DrawCommandList& commands, const GfxTextureHandle& texture, const UInt32 requested_slot) {
         if (!descriptor_table_ || !texture) return -1;
-        const UInt32 slot = allocateSlot();
+        UInt32 slot = requested_slot;
+        if (slot == (std::numeric_limits<UInt32>::max)()) {
+            slot = allocateSlot();
+        } else {
+            if (slot >= allocated_descriptors_.size()) {
+                UInt32 capacity = static_cast<UInt32>(allocated_descriptors_.size());
+                UInt32 new_capacity = std::max(capacity, 64u);
+                while (new_capacity <= slot) new_capacity *= 2u;
+                gfx_->getDevice()->resizeDescriptorTable(descriptor_table_, new_capacity);
+                allocated_descriptors_.resize(new_capacity);
+                descriptors_.resize(new_capacity);
+                texture_descriptors_.resize(new_capacity);
+                std::memset(descriptors_.data() + capacity, 0,
+                    sizeof(GfxBindingSetItem) * static_cast<Size_t>(new_capacity - capacity));
+            }
+            if (allocated_descriptors_[slot]) return -1;
+            allocated_descriptors_[slot] = true;
+            search_start_ = std::max(search_start_, static_cast<int>(slot + 1));
+        }
         if (texture_descriptors_.size() <= slot) texture_descriptors_.resize(slot + 1);
         texture_descriptors_[slot] = texture;
         return commands.createDescriptor(descriptor_table_, texture, slot);
@@ -145,7 +164,7 @@ namespace dodoe {
         }
 
         ui32 new_capacity = ((std::max)(64u, capacity * 2));
-        GDrawCommandList.getDevice()->resizeDescriptorTable(descriptor_table_, new_capacity);
+        gfx_->getDevice()->resizeDescriptorTable(descriptor_table_, new_capacity);
         allocated_descriptors_.resize(new_capacity);
         descriptors_.resize(new_capacity);
         memset(&descriptors_[capacity], 0, sizeof(GfxBindingSetItem) * (new_capacity - capacity));

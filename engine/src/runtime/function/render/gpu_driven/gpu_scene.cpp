@@ -464,7 +464,7 @@ namespace dodoe {
     void GpuScene::ensureObjectMetaBuffer(const UInt32 capacity) {
         if (capacity <= m_object_capacity && m_object_meta_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_object_capacity * 2, 64u));
-        m_object_meta_buffer = GDrawCommandList.createBuffer(
+        m_object_meta_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(GpuObjectMeta)))
                 .setStructStride(sizeof(GpuObjectMeta))
@@ -480,7 +480,7 @@ namespace dodoe {
     void GpuScene::ensureTransformsBuffer(const UInt32 capacity) {
         if (capacity <= m_transform_capacity && m_transforms_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_transform_capacity * 2, 64u));
-        m_transforms_buffer = GDrawCommandList.createBuffer(
+        m_transforms_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(GpuTransform)))
                 .setStructStride(sizeof(GpuTransform))
@@ -497,7 +497,7 @@ namespace dodoe {
     void GpuScene::ensureBoundsBuffer(const UInt32 capacity) {
         if (capacity <= m_bounds_capacity && m_bounds_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_bounds_capacity * 2, 64u));
-        m_bounds_buffer = GDrawCommandList.createBuffer(
+        m_bounds_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(GpuBounds)))
                 .setStructStride(sizeof(GpuBounds))
@@ -514,7 +514,7 @@ namespace dodoe {
     void GpuScene::ensureSpriteInstanceBuffer(const UInt32 capacity) {
         if (capacity <= m_sprite_instance_capacity && m_sprite_instance_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_sprite_instance_capacity * 2, 64u));
-        m_sprite_instance_buffer = GDrawCommandList.createBuffer(
+        m_sprite_instance_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(SpriteGpuData)))
                 .setIsVertexBuffer(true)
@@ -531,7 +531,7 @@ namespace dodoe {
     void GpuScene::ensurePrimitiveInstanceBuffer(const UInt32 capacity) {
         if (capacity <= m_primitive_instance_capacity && m_primitive_instance_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_primitive_instance_capacity * 2, 64u));
-        m_primitive_instance_buffer = GDrawCommandList.createBuffer(
+        m_primitive_instance_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(PrimitiveGpuData)))
                 .setStructStride(sizeof(PrimitiveGpuData))
@@ -549,7 +549,7 @@ namespace dodoe {
     void GpuScene::ensurePrimitiveRenderInstanceBuffer(const UInt32 capacity) {
         if (capacity <= m_primitive_render_instance_capacity && m_primitive_render_instance_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_primitive_render_instance_capacity * 2, 64u));
-        m_primitive_render_instance_buffer = GDrawCommandList.createBuffer(
+        m_primitive_render_instance_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(GpuPrimitiveRenderInstance)))
                 .setIsVertexBuffer(true)
@@ -566,7 +566,7 @@ namespace dodoe {
     void GpuScene::ensureLightInstanceBuffer(const UInt32 capacity) {
         if (capacity <= m_light_instance_capacity && m_light_instance_buffer) return;
         const UInt32 new_cap = std::max(capacity, std::max(m_light_instance_capacity * 2, 64u));
-        m_light_instance_buffer = GDrawCommandList.createBuffer(
+        m_light_instance_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(new_cap * static_cast<UInt32>(sizeof(LightGpuData)))
                 .setStructStride(sizeof(LightGpuData))
@@ -583,7 +583,7 @@ namespace dodoe {
     void GpuScene::ensureQuadBuffers() {
         if (m_quad_buffers_ready) return;
 
-        m_quad_vb = GDrawCommandList.createBuffer(
+        m_quad_vb = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(static_cast<UInt32>(sizeof(kQuadVertices)))
                 .setIsVertexBuffer(true)
@@ -591,7 +591,7 @@ namespace dodoe {
                 .setDebugName("GpuScene QuadVB"),
             kQuadVertices, sizeof(kQuadVertices));
 
-        m_quad_ib = GDrawCommandList.createBuffer(
+        m_quad_ib = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(static_cast<UInt32>(sizeof(kQuadIndices)))
                 .setIsIndexBuffer(true)

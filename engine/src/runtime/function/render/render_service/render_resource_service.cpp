@@ -59,9 +59,9 @@ namespace dodoe {
 
     void RenderResourceService::stageBuffer(ResourceCommand& cmd) const {
         if (!cmd.buffer) return;
-        GDrawCommandList.requestRealize(cmd.buffer);
+        GetRenderResourceCommands().requestRealize(cmd.buffer);
         if (!cmd.resource_data.empty()) {
-            (void)enqueueBufferUpload(GDrawCommandList, {cmd.buffer, cmd.resource_data.data(), cmd.resource_data.size(), 0});
+            (void)enqueueBufferUpload(GetRenderResourceCommands(), {cmd.buffer, cmd.resource_data.data(), cmd.resource_data.size(), 0});
         }
     }
 

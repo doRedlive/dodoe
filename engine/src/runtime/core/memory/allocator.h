@@ -4,6 +4,7 @@
 
 #include "runtime/core/base.h"
 
+#include <atomic>
 #include <cstdlib>
 #include <mutex>
 #include <new>
@@ -50,8 +51,9 @@ namespace dodoe {
 
         std::vector<Block> m_blocks{};
         Size_t m_default_block_size{4096};
-        Size_t m_used_byte_size{0};
-        std::recursive_mutex m_mutex{};
+        std::atomic<Size_t> m_used_byte_size{0};
+        std::atomic<Size_t> m_reserved_byte_size{0};
+        std::atomic<Size_t> m_block_count{0};
 
     public:
         inline static constexpr Size_t kDefaultBlockSize = 4096;
@@ -77,11 +79,11 @@ namespace dodoe {
         void reserve(Size_t byte_size);
         void transferFrom(LinearAllocator&& other);
 
-        [[nodiscard]] Size_t usedByteSize() const { return m_used_byte_size; }
+        [[nodiscard]] Size_t usedByteSize() const { return m_used_byte_size.load(std::memory_order_relaxed); }
 #ifdef DODOE_PERF_ENABLED
-        [[nodiscard]] Size_t reservedByteSize() const;
+        [[nodiscard]] Size_t reservedByteSize() const { return m_reserved_byte_size.load(std::memory_order_relaxed); }
 #endif
-        [[nodiscard]] Size_t blockCount() const { return m_blocks.size(); }
+        [[nodiscard]] Size_t blockCount() const { return m_block_count.load(std::memory_order_relaxed); }
         [[nodiscard]] Size_t defaultBlockSize() const { return m_default_block_size; }
 
     private:

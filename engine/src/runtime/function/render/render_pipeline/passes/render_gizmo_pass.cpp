@@ -113,7 +113,7 @@ namespace dodoe {
                         parameters.gizmo_data.indices.size() * sizeof(UInt32));
                     pass_builder.readBuffer(parameters.index_buffer, RenderGraphBufferUsage::Index);
                 }
-                const auto* fallback = context.shared_render_service->getTextureManager()->getFallback();
+                const auto* fallback = context.shared_render_service->getTextureManager()->getFallbackTexture2D();
                 parameters.grid_depth = parameters.depth.isValid() ? parameters.depth
                     : pass_builder.read(pass_builder.importTexture(fallback->getGpuHandle(), "GridFallback"));
                 EditorGridConstants grid_constants{};

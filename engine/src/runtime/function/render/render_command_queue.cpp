@@ -3,7 +3,6 @@
 #include "render_command_queue.h"
 #include "runtime/core/context/system_context.h"
 #include "runtime/function/render/render_command.h"
-#include "runtime/function/render/render_settings.h"
 #include "render_view/render_view.h"
 
 namespace dodoe {
@@ -17,21 +16,13 @@ namespace dodoe {
         void EnqueueResourceCommand(ResourceCommand&& cmd) {
             auto* rs = RequireRenderSystem();
             if (!rs) { return; }
-            if (RenderSettings::IsSingleThread()) {
-                rs->stageResourceCommand(cmd);
-            } else {
-                rs->getCommandRecorder().recordResourceCommand(std::move(cmd));
-            }
+            rs->getCommandRecorder().recordResourceCommand(std::move(cmd));
         }
 
         void EnqueueSceneCommand(SceneCommand&& cmd) {
             auto* rs = RequireRenderSystem();
             if (!rs) { return; }
-            if (RenderSettings::IsSingleThread()) {
-                rs->applySceneCommand(*rs->getRenderScene(), cmd);
-            } else {
-                rs->getCommandRecorder().recordSceneCommand(std::move(cmd));
-            }
+            rs->getCommandRecorder().recordSceneCommand(std::move(cmd));
         }
     }
 

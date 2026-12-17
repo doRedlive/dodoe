@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "shared_render_service.h"
+#include "runtime/function/render/render_settings.h"
 
 namespace dodoe {
 
@@ -9,12 +10,14 @@ namespace dodoe {
         m_gfx_context = info.gfx_context;
 
         DO_ASSERT(m_gfx_context != nullptr, "SharedRenderService requires gfx_context");
-        const auto device = GDrawCommandList.getDevice();
+        const auto device = m_gfx_context->getDevice();
         DO_ASSERT(device != nullptr, "SharedRenderService requires valid device");
 
         m_resource_service = RenderResourceService::Create({m_gfx_context});
         m_descriptor_table = DescriptorTableManager::Create({m_gfx_context});
-        m_texture_manager = TextureManager::Create({m_descriptor_table.get(), m_resource_service.get()});
+        m_gfx_texture_manager.initialize(m_descriptor_table.get(), m_resource_service.get(),
+            RenderSettings::IsBindlessActive());
+        m_texture_manager = TextureManager::Create({&m_gfx_texture_manager});
 
         m_deletion_queue = create_scope<DeferredDeletionQueue>();
         m_shader_library = ShaderLibrary::Create({m_gfx_context});
@@ -68,15 +71,14 @@ namespace dodoe {
             m_deletion_queue.reset();
         }
         TextureManager::Destroy(m_texture_manager);
+        m_gfx_texture_manager.clear();
         DescriptorTableManager::Destroy(m_descriptor_table);
         RenderResourceService::Destroy(m_resource_service);
         m_gfx_context = nullptr;
     }
 
     GfxTextureHandle SharedRenderService::resolveTextureBySlot(const UInt32 slot) const {
-        if (!m_texture_manager) return {};
-        auto* tex = m_texture_manager->resolveSlot(slot);
-        return tex ? tex->getGpuHandle() : GfxTextureHandle{};
+        return m_gfx_texture_manager.resolveSlot(slot);
     }
 
     void SharedRenderService::processDeferredDeletions(UInt64 last_completed_frame) {

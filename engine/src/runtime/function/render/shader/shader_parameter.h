@@ -207,8 +207,8 @@ namespace dodoe {
     };
 
     namespace detail {
-        inline std::recursive_mutex& BindingResourceCacheMutex() {
-            static std::recursive_mutex mutex;
+        inline std::mutex& BindingResourceCacheMutex() {
+            static std::mutex mutex;
             return mutex;
         }
         inline DynamicArray<DynamicArray<GfxBindingLayoutHandle>*>& GetBindingResourceCaches() {
@@ -217,13 +217,8 @@ namespace dodoe {
         }
     }
 
-    inline void RegisterStaticBindingResourceCache(DynamicArray<GfxBindingLayoutHandle>* cache) {
-        std::lock_guard<std::recursive_mutex> lock(detail::BindingResourceCacheMutex());
-        detail::GetBindingResourceCaches().push_back(cache);
-    }
-
     inline void ClearStaticBindingResourceCaches() {
-        std::lock_guard<std::recursive_mutex> lock(detail::BindingResourceCacheMutex());
+        std::lock_guard<std::mutex> lock(detail::BindingResourceCacheMutex());
         for (auto* cache : detail::GetBindingResourceCaches()) {
             cache->clear();
         }
@@ -233,7 +228,7 @@ namespace dodoe {
     struct ShaderBindingReflector {
 
         static DynamicArray<GfxBindingLayoutHandle> getOrCreateLayouts(GfxShaderType visibility = GfxShaderType::All) {
-            std::lock_guard<std::recursive_mutex> lock(detail::BindingResourceCacheMutex());
+            std::lock_guard<std::mutex> lock(detail::BindingResourceCacheMutex());
             static DynamicArray<GfxBindingLayoutHandle> s_layouts;
             static GfxShaderType s_visibility = visibility;
             if (s_visibility != visibility) {
@@ -257,7 +252,7 @@ namespace dodoe {
 
                 for (UInt32 set = 0; set < set_descs.size(); ++set) {
                     if (!set_descs[set].bindings.empty()) {
-                        auto layout = GDrawCommandList.createBindingLayout(set_descs[set]);
+                        auto layout = GetRenderResourceDevice()->createBindingLayout(set_descs[set]);
                         if (!layout) {
                             DO_ERROR("ShaderBindingReflector::getOrCreateLayouts createBindingLayout failed for set {}", set);
                         }
@@ -267,7 +262,7 @@ namespace dodoe {
                 return layouts;
             }();
             static const Bool s_registered = []() {
-                RegisterStaticBindingResourceCache(&s_layouts);
+                detail::GetBindingResourceCaches().push_back(&s_layouts);
                 return true;
             }();
             (void)s_registered;

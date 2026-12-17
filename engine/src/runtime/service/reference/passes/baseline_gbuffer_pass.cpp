@@ -275,7 +275,7 @@ namespace dodoe {
 
         cutie::ITexture* fallback_texture = nullptr;
         if (!bindless) {
-            const GfxTextureHandle fallback_handle = scene.getTextureManager()->getFallback()->getGpuHandle();
+            const GfxTextureHandle fallback_handle = scene.getTextureManager()->getFallbackTexture2D()->getGpuHandle();
             if (fallback_handle->isGpuReady()) {
                 fallback_texture = fallback_handle->getRHI();
             }

@@ -4,6 +4,7 @@
 
 #include "runtime/function/window/window.h"
 #include "runtime/function/window/window_manager.h"
+#include "runtime/core/context/system_context.h"
 
 namespace dodoe {
 
@@ -45,6 +46,7 @@ namespace dodoe {
 
     void RenderViewManager::destroyViewTarget(RenderViewTarget* target) {
         if (!target) return;
+        if (auto* render_system = GetRenderSystem()) render_system->waitForRenderIdle();
         if (m_active_input_target == target) {
             m_active_input_target = nullptr;
         }

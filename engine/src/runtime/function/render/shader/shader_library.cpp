@@ -143,7 +143,7 @@ namespace dodoe {
             }
 
             String debug_name = "ShaderLibrary " + entry.name;
-            auto shader = GDrawCommandList.createShader(
+            auto shader = GetRenderResourceDevice()->createShader(
                 GfxShaderDesc().setShaderType(entry.stage).setEntryName(entry.entry_point).setDebugName(debug_name),
                 source.data(),
                 source.size()
@@ -217,7 +217,7 @@ namespace dodoe {
             }
 
             String debug_name = "ShaderLibrary " + name;
-            auto shader = GDrawCommandList.createShader(
+            auto shader = GetRenderResourceDevice()->createShader(
                 GfxShaderDesc().setShaderType(stage).setEntryName("main").setDebugName(debug_name),
                 source.data(),
                 source.size()

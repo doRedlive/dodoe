@@ -179,7 +179,7 @@ namespace dodoe {
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_SRV(3))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_UAV(4))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_UAV(5));
-            m_culling_binding_layout = cmd_list.createBindingLayout(layout_desc);
+            m_culling_binding_layout = m_gfx->getDevice()->createBindingLayout(layout_desc);
         }
         if (!m_culling_binding_layout) {
             DO_ERROR("GpuCulling: failed to create culling binding layout");
@@ -327,7 +327,7 @@ namespace dodoe {
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_SRV(4))
                 .addItem(GfxBindingLayoutItem::ConstantBuffer(0))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_UAV(5));
-            m_bucket_count_binding_layout = cmd_list.createBindingLayout(layout_desc);
+            m_bucket_count_binding_layout = m_gfx->getDevice()->createBindingLayout(layout_desc);
         }
 
         if (!m_bucket_count_pipeline && bucket_count_cs) {
@@ -345,7 +345,7 @@ namespace dodoe {
                 .addItem(GfxBindingLayoutItem::ConstantBuffer(0))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_SRV(1))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_UAV(2));
-            m_bucket_scan_binding_layout = cmd_list.createBindingLayout(layout_desc);
+            m_bucket_scan_binding_layout = m_gfx->getDevice()->createBindingLayout(layout_desc);
         }
 
         if (!m_bucket_scan_pipeline && bucket_scan_cs) {
@@ -371,7 +371,7 @@ namespace dodoe {
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_SRV(10))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_SRV(11))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_UAV(12));
-            m_bucket_fill_binding_layout = cmd_list.createBindingLayout(layout_desc);
+            m_bucket_fill_binding_layout = m_gfx->getDevice()->createBindingLayout(layout_desc);
         }
 
         if (!m_bucket_fill_pipeline && bucket_fill_cs) {

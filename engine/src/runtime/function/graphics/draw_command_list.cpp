@@ -7,7 +7,29 @@
 
 namespace dodoe {
 
-    DrawCommandList GDrawCommandList;
+    namespace {
+        thread_local DrawCommandList* s_resource_commands = nullptr;
+    }
+
+    ResourceCommandRecordingScope::ResourceCommandRecordingScope(DrawCommandList& commands)
+        : m_previous(s_resource_commands) {
+        s_resource_commands = &commands;
+    }
+
+    ResourceCommandRecordingScope::~ResourceCommandRecordingScope() {
+        s_resource_commands = m_previous;
+    }
+
+    DrawCommandList& GetRenderResourceCommands() {
+        DO_ASSERT(s_resource_commands != nullptr, "Resource commands require a render-owner scope");
+        return *s_resource_commands;
+    }
+
+    GfxDeviceHandle GetRenderResourceDevice() {
+        const auto device = GetRenderResourceCommands().getDevice();
+        DO_ASSERT(device != nullptr, "Render resource device is unavailable");
+        return device;
+    }
 
     DrawCommandList::DrawCommandList(DrawCommandList&& other) noexcept {
         *this = std::move(other);
@@ -15,7 +37,6 @@ namespace dodoe {
 
     DrawCommandList& DrawCommandList::operator=(DrawCommandList&& other) noexcept {
         if (this == &other) return *this;
-        std::scoped_lock lock(m_record_mutex, other.m_record_mutex);
         CommandList<DrawCommandReplayContext>::operator=(std::move(other));
         m_device = std::move(other.m_device);
         m_realize_plan = std::move(other.m_realize_plan);
@@ -40,7 +61,6 @@ namespace dodoe {
     }
 
     void DrawCommandList::beginFrame() {
-        std::lock_guard<std::mutex> lock(m_record_mutex);
         resetAndRelease();
         m_realize_plan.clear();
         m_realize_resources.clear();
@@ -49,15 +69,12 @@ namespace dodoe {
 
     DrawCommandList DrawCommandList::detachRecordedCommands() {
         DrawCommandList detached{};
-        {
-            std::lock_guard<std::mutex> lock(m_record_mutex);
-            detached.m_device = m_device;
-            static_cast<CommandList<DrawCommandReplayContext>&>(detached) = CommandList<DrawCommandReplayContext>(std::move(*this));
-            detached.m_realize_plan = std::move(m_realize_plan);
-            detached.m_realize_resources = std::move(m_realize_resources);
-            m_realize_plan.clear();
-            m_realize_resources.clear();
-        }
+        detached.m_device = m_device;
+        static_cast<CommandList<DrawCommandReplayContext>&>(detached) = CommandList<DrawCommandReplayContext>(std::move(*this));
+        detached.m_realize_plan = std::move(m_realize_plan);
+        detached.m_realize_resources = std::move(m_realize_resources);
+        m_realize_plan.clear();
+        m_realize_resources.clear();
         return detached;
     }
 
@@ -82,7 +99,6 @@ namespace dodoe {
             case GfxResourceRealizeEntry::Kind::DescriptorWrite: resource = entry.descriptor_write.get(); break;
         }
         if (!resource) return;
-        std::lock_guard<std::mutex> lock(m_record_mutex);
         if (m_realize_resources.insert(resource).second) m_realize_plan.push_back(entry);
     }
 
@@ -318,29 +334,6 @@ namespace dodoe {
         // DO_DEBUG("DrawCommandList: registered texture ({}x{}, data={})", desc.width, desc.height, data_size > 0);
         return texture;
     }
-    GfxStagingTextureHandle DrawCommandList::createStagingTexture(const GfxTextureDesc& desc, GfxCpuAccessMode cpu_access) {
-        DO_PROFILE_SCOPE_CATEGORY("DrawCommandList::createStagingTexture", "resource");
-        if (!m_device) {
-            DO_ERROR("DrawCommandList::createStagingTexture: graphics device is unavailable");
-            return nullptr;
-        }
-        return m_device->createStagingTexture(desc, cpu_access);
-    }
-
-    void* DrawCommandList::mapStagingTexture(const GfxStagingTextureHandle& texture, const GfxTextureSlice& slice, GfxCpuAccessMode cpu_access, Size_t* out_row_pitch) {
-        if (!m_device || !texture) {
-            DO_ERROR("DrawCommandList::mapStagingTexture: device or staging texture is unavailable");
-            return nullptr;
-        }
-        return m_device->mapStagingTexture(texture.Get(), slice, cpu_access, out_row_pitch);
-    }
-
-    void DrawCommandList::unmapStagingTexture(const GfxStagingTextureHandle& texture) {
-        if (m_device && texture) {
-            m_device->unmapStagingTexture(texture.Get());
-        }
-    }
-
     GfxBufferHandle DrawCommandList::createBuffer(const GfxBufferDesc& desc, const void* data, Size_t data_size) {
         DO_PROFILE_SCOPE_CATEGORY("DrawCommandList::createBuffer", "resource");
         if (!m_device) {
@@ -411,43 +404,6 @@ namespace dodoe {
         registerRealizeEntry(entry);
         return static_cast<DescriptorIndex>(slot);
     }
-    GfxSamplerHandle DrawCommandList::createSampler(const GfxSamplerDesc& desc) {
-        DO_PROFILE_SCOPE_CATEGORY("DrawCommandList::createSampler", "resource");
-        if (!m_device) {
-            DO_ERROR("DrawCommandList::createSampler: graphics device is unavailable");
-            return nullptr;
-        }
-        return m_device->createSampler(desc);
-    }
-    GfxBindingLayoutHandle DrawCommandList::createBindingLayout(const GfxBindingLayoutDesc& desc) {
-        DO_PROFILE_SCOPE_CATEGORY("DrawCommandList::createBindingLayout", "resource");
-        if (!m_device) {
-            DO_ERROR("DrawCommandList::createBindingLayout: graphics device is unavailable");
-            return nullptr;
-        }
-        return m_device->createBindingLayout(desc);
-    }
-    GfxInputLayoutHandle DrawCommandList::createInputLayout(const GfxVertexAttributeDesc* a, UInt32 c, GfxShaderHandle sh) {
-        DO_PROFILE_SCOPE_CATEGORY("DrawCommandList::createInputLayout", "resource");
-        if (!m_device) {
-            DO_ERROR("DrawCommandList::createInputLayout: graphics device is unavailable");
-            return nullptr;
-        }
-        return m_device->createInputLayout(a, c, sh);
-    }
-    GfxShaderHandle DrawCommandList::createShader(const GfxShaderDesc& desc, const void* data, Size_t data_size) {
-        DO_PROFILE_SCOPE_CATEGORY("DrawCommandList::createShader", "shader");
-        if (!m_device) {
-            DO_ERROR("DrawCommandList::createShader: graphics device is unavailable");
-            return nullptr;
-        }
-        auto shader = m_device->createShader(desc, data, data_size);
-        if (!shader) {
-            DO_ERROR("DrawCommandList::createShader: device failed to create shader");
-        }
-        return shader;
-    }
-
     void DrawCommandList::OpenCommand::execute(DrawCommandReplayContext& c) const { c.graphics_state_valid = c.compute_state_valid = false; c.target.open(); }
     void DrawCommandList::CloseCommand::execute(DrawCommandReplayContext& c) const { c.target.close(); }
     void DrawCommandList::ClearStateCommand::execute(DrawCommandReplayContext& c) const { c.graphics_state_valid = c.compute_state_valid = false; c.target.clearState(); }

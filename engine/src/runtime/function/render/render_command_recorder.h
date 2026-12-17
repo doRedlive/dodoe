@@ -19,12 +19,15 @@ namespace dodoe {
 
         void collectInto(RenderFramePacket& packet);
 
-        [[nodiscard]] const RenderPathCommand& requestedRenderPath() const { return m_render_path; }
+        [[nodiscard]] RenderPathCommand requestedRenderPath() const {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            return m_render_path;
+        }
 
         void clear();
 
     private:
-        std::mutex m_mutex{};
+        mutable std::mutex m_mutex{};
         RenderFramePacket m_pending{};
         RenderPathCommand m_render_path{};
     };

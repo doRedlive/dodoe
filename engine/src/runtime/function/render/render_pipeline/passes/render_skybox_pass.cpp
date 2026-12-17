@@ -133,7 +133,7 @@ namespace dodoe {
 
                 DynamicArray<GfxBindingSetHandle> binding_sets{};
                 if (parameters.depth_test_variant) {
-                    const auto* fallback_texture = ctx.getTextureManager()->getFallback();
+                    const auto* fallback_texture = ctx.getTextureManager()->getFallbackTexture2D();
                     const GfxTextureHandle depth_fallback = fallback_texture
                         ? fallback_texture->getGpuHandle() : cubemap_handle;
                     const auto binding_set = command_list.createBindingSet(

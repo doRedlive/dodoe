@@ -37,7 +37,7 @@ namespace dodoe {
 	            .setMipLevels(1)
 	            .enableAutomaticStateTracking(GfxResourceStates::ShaderResource)
 	            .setDebugName("ImGui Font Texture");
-	        m_font_texture = GDrawCommandList.createTexture(font_desc, pixels, static_cast<Size_t>(width) * height * 4u);
+	        m_font_texture = GetRenderResourceCommands().createTexture(font_desc, pixels, static_cast<Size_t>(width) * height * 4u);
 	        io.Fonts->SetTexID(ImGuiBuilder::RegisterTexture(m_font_texture));
 	    }
 #endif
@@ -63,7 +63,7 @@ namespace dodoe {
 
     if (m_font_texture && resources.getBindingResourceCache()) {
         m_font_binding_set = resources.getBindingResourceCache()->getOrCreate(
-            GDrawCommandList,
+            GetRenderResourceCommands(),
             GfxLogicalBindingSetDesc()
                 .addItem(GfxLogicalBindingItem::ConstantBuffer(0, m_imgui_cb))
                 .addItem(GfxLogicalBindingItem::Texture_SRV(1, m_font_texture))

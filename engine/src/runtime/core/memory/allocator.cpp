@@ -53,30 +53,27 @@ namespace dodoe {
     }
 
     LinearAllocator::LinearAllocator(LinearAllocator&& other) noexcept {
-        std::lock_guard<std::recursive_mutex> lock(other.m_mutex);
         m_blocks = std::move(other.m_blocks);
         m_default_block_size = other.m_default_block_size;
-        m_used_byte_size = other.m_used_byte_size;
+        m_used_byte_size.store(other.m_used_byte_size.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
+        m_reserved_byte_size.store(other.m_reserved_byte_size.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
+        m_block_count.store(other.m_block_count.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
         other.m_default_block_size = kDefaultBlockSize;
-        other.m_used_byte_size = 0;
     }
 
     LinearAllocator& LinearAllocator::operator=(LinearAllocator&& other) noexcept {
         if (this != &other) {
-            std::lock_guard<std::recursive_mutex> lock_this(m_mutex);
-            std::lock_guard<std::recursive_mutex> lock_other(other.m_mutex);
             m_blocks = std::move(other.m_blocks);
             m_default_block_size = other.m_default_block_size;
-            m_used_byte_size = other.m_used_byte_size;
+            m_used_byte_size.store(other.m_used_byte_size.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
+            m_reserved_byte_size.store(other.m_reserved_byte_size.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
+            m_block_count.store(other.m_block_count.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
             other.m_default_block_size = kDefaultBlockSize;
-            other.m_used_byte_size = 0;
         }
         return *this;
     }
 
     void* LinearAllocator::allocate(Size_t size, Size_t align) {
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
         if (m_blocks.empty()) {
             createBlock(size + align);
         }
@@ -92,7 +89,7 @@ namespace dodoe {
 
         void* memory = block->data + aligned_offset;
         block->offset = aligned_offset + size;
-        m_used_byte_size += size;
+        m_used_byte_size.fetch_add(size, std::memory_order_relaxed);
         return memory;
     }
 
@@ -101,20 +98,8 @@ namespace dodoe {
         (void)size;
     }
 
-#ifdef DODOE_PERF_ENABLED
-    Size_t LinearAllocator::reservedByteSize() const {
-        std::lock_guard<std::recursive_mutex> lock(const_cast<std::recursive_mutex&>(m_mutex));
-        Size_t total = 0;
-        for (const auto& block : m_blocks) {
-            total += block.size;
-        }
-        return total;
-    }
-#endif
-
     Bool LinearAllocator::owns(const void* p) const {
         if (!p) return false;
-        std::lock_guard<std::recursive_mutex> lock(const_cast<std::recursive_mutex&>(m_mutex));
         for (const auto& block : m_blocks) {
             if (p >= block.data && p < block.data + block.size) {
                 return true;
@@ -124,47 +109,42 @@ namespace dodoe {
     }
 
     void LinearAllocator::reset() {
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
         for (auto& block : m_blocks) {
             block.offset = 0;
         }
-        m_used_byte_size = 0;
+        m_used_byte_size.store(0, std::memory_order_relaxed);
     }
 
     void LinearAllocator::resetTo(Size_t byte_offset) {
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
         if (m_blocks.empty()) return;
         Block* block = &m_blocks.back();
         block->offset = byte_offset;
-        m_used_byte_size = byte_offset;
+        m_used_byte_size.store(byte_offset, std::memory_order_relaxed);
     }
 
     void LinearAllocator::release() {
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
         m_blocks.clear();
-        m_used_byte_size = 0;
+        m_used_byte_size.store(0, std::memory_order_relaxed);
+        m_reserved_byte_size.store(0, std::memory_order_relaxed);
+        m_block_count.store(0, std::memory_order_relaxed);
     }
 
     void LinearAllocator::releaseToPool() {
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
         recycleBlocks(m_blocks);
         m_blocks.clear();
-        m_used_byte_size = 0;
+        m_used_byte_size.store(0, std::memory_order_relaxed);
+        m_reserved_byte_size.store(0, std::memory_order_relaxed);
+        m_block_count.store(0, std::memory_order_relaxed);
     }
 
     void LinearAllocator::reserve(Size_t byte_size) {
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
         if (m_blocks.empty() || m_blocks.back().offset + byte_size > m_blocks.back().size) {
             createBlock(byte_size);
         }
     }
 
     void LinearAllocator::transferFrom(LinearAllocator&& other) {
-        if (this == &other) {
-            return;
-        }
-        std::lock_guard<std::recursive_mutex> lock_this(m_mutex);
-        std::lock_guard<std::recursive_mutex> lock_other(other.m_mutex);
+        if (this == &other) return;
 
         if (m_blocks.empty()) {
             m_blocks = std::move(other.m_blocks);
@@ -174,8 +154,9 @@ namespace dodoe {
                             std::make_move_iterator(other.m_blocks.end()));
             other.m_blocks.clear();
         }
-        m_used_byte_size += other.m_used_byte_size;
-        other.m_used_byte_size = 0;
+        m_used_byte_size.fetch_add(other.m_used_byte_size.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
+        m_reserved_byte_size.fetch_add(other.m_reserved_byte_size.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
+        m_block_count.fetch_add(other.m_block_count.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
     }
 
     void LinearAllocator::createBlock(Size_t minimum_size) {
@@ -187,6 +168,8 @@ namespace dodoe {
         }
         block.offset = 0;
         m_blocks.push_back(std::move(block));
+        m_reserved_byte_size.fetch_add(m_blocks.back().size, std::memory_order_relaxed);
+        m_block_count.fetch_add(1, std::memory_order_relaxed);
     }
 
     std::vector<LinearAllocator::Block>& LinearAllocator::recycledBlocks() {

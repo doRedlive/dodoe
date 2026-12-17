@@ -8,6 +8,7 @@
 #include "runtime/function/render/shader/descriptor_table_manager.h"
 #include "runtime/function/render/shader/global_samplers.h"
 #include "runtime/function/render/shader/shader_library.h"
+#include "runtime/function/render/texture/gfx_texture_manager.h"
 #include "runtime/function/render/texture/texture_manager.h"
 #include "runtime/function/render/render_service/render_target_system.h"
 #include "runtime/function/render/render_service/binding_resource_cache.h"
@@ -28,6 +29,7 @@ namespace dodoe {
         GfxContext* m_gfx_context{nullptr};
         Scope<RenderResourceService> m_resource_service{nullptr};
         Scope<DescriptorTableManager> m_descriptor_table{nullptr};
+        GfxTextureManager m_gfx_texture_manager{};
         Scope<TextureManager> m_texture_manager{nullptr};
         Scope<DeferredDeletionQueue> m_deletion_queue{nullptr};
         Scope<ShaderLibrary> m_shader_library{nullptr};
@@ -42,6 +44,7 @@ namespace dodoe {
         [[nodiscard]] RenderResourceService* getResourceService() const { return m_resource_service.get(); }
         [[nodiscard]] DescriptorTableManager* getDescriptorTable() const { return m_descriptor_table.get(); }
         [[nodiscard]] TextureManager* getTextureManager() const { return m_texture_manager.get(); }
+        [[nodiscard]] GfxTextureManager* getGfxTextureManager() { return &m_gfx_texture_manager; }
         [[nodiscard]] DeferredDeletionQueue* getDeletionQueue() const { return m_deletion_queue.get(); }
         [[nodiscard]] ShaderLibrary* getShaderLibrary() const { return m_shader_library.get(); }
         [[nodiscard]] GfxPipelineCache* getPipelineCache() const { return m_gfx_context ? m_gfx_context->getPipelineCache() : nullptr; }

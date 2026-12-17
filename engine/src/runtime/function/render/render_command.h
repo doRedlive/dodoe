@@ -13,6 +13,8 @@
 #include "render_scene/light_scene_info.h"
 #include "render_scene/ui_scene_info.h"
 
+#include <limits>
+
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
 #include "runtime/function/ui/imgui/imgui_builder.h"
 #endif
@@ -58,10 +60,21 @@ namespace dodoe {
         CreateBuffer,
     };
 
+    struct TextureSubresourceUpload {
+        UInt32 mip_level{0};
+        UInt32 array_slice{0};
+        Size_t row_pitch{0};
+        Size_t data_offset{0};
+        Size_t data_size{0};
+    };
+
     struct ResourceCommand {
         ResourceCommandType type{ResourceCommandType::None};
-        Scope<Texture2D> texture_object{};
-        Bool texture_is_hdr{false};
+        InstanceID texture_id{0};
+        UInt32 texture_slot{(std::numeric_limits<UInt32>::max)()};
+        Bool texture_is_cubemap{false};
+        GfxTextureDesc texture_desc{};
+        DynamicArray<TextureSubresourceUpload> texture_uploads{};
         GfxBufferHandle buffer{};
         GfxBufferDesc buffer_desc{};
         DynamicArray<UInt8> resource_data{};
