@@ -15,7 +15,7 @@ namespace dodoe {
         ObjectID m_id{};
         InstanceID m_instance_id{0};
         UInt32 m_generation{0};
-        std::shared_ptr<ObjectHandleState> m_handle_state{};
+        Ref<ObjectHandleState> m_handle_state{};
         Bool m_registered{false};
         String m_name{};
 

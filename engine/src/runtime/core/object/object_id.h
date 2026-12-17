@@ -41,7 +41,7 @@ namespace dodoe {
         ObjectHandle() = default;
         DODOE_API ObjectHandle(InstanceID in_id, UInt32 in_generation);
         ObjectHandle(InstanceID in_id, UInt32 in_generation,
-                     std::shared_ptr<ObjectHandleState> state)
+                     Ref<ObjectHandleState> state)
             : id(in_id), generation(in_generation), m_state(std::move(state)) {}
 
         [[nodiscard]] DODOE_API Object* get() const;
@@ -58,7 +58,7 @@ namespace dodoe {
         }
 
     private:
-        std::shared_ptr<ObjectHandleState> m_state{};
+        Ref<ObjectHandleState> m_state{};
         friend class Object;
     };
 

@@ -89,7 +89,7 @@ namespace dodoe {
         const InstanceID id = s_next_instance_id++;
         obj->m_instance_id = id;
         obj->m_generation = 1;
-        obj->m_handle_state = std::make_shared<ObjectHandleState>();
+        obj->m_handle_state = create_ref<ObjectHandleState>();
         obj->m_handle_state->id = id;
         obj->m_handle_state->generation = obj->m_generation;
         obj->m_handle_state->object.store(obj, std::memory_order_release);
