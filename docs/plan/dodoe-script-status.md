@@ -10,7 +10,7 @@
 原生侧（C++）                        托管侧（C# / GreenCake）
 ScriptEngine ── FFI（script_glue.cpp）── ScriptHub
 ScriptRuntime ── ScriptSystem ──────── World / Scene / GameObject / Entity
-ToolInterpreter ── pybind11 ──────────（工具脚本 Python 绑定）
+PythonScriptExtension ── pybind11 ──（工具脚本 Python 绑定，ScriptExtension 生命周期）
 metaparser ── 反射生成 ────────────── NativeBindings / NativeComponents
 热重载：可回收 AssemblyLoadContext（Load / Unload / CollectAndWait）
 ```
@@ -26,7 +26,7 @@ metaparser ── 反射生成 ────────────── Native
 | FFI 通道 | ScriptHub 命令集：实体/组件增删改查、系统 invoke_update、assembly load/unload、reset |
 | 热重载 | 可回收 ALC（isCollectible）+ 依赖解析 + Unload + 三轮 GC 等待 |
 | 反射生成 | metaparser 生成 NativeBindings.generated.cs / script_glue_bindings.generated.h / NativeComponents.generated.cs / py_bindings_components.generated.cpp（`_generated` 为构建产物） |
-| Python 工具脚本 | pybind11：Entity 增删改查、组件字段、Color 等（`DODOE_PYTHON_ENABLED`） |
+| Python 工具脚本 | `PythonScriptExtension` 管理 pybind11 生命周期；API 提供 Lua 风格 camelCase 入口与类型化组件 token（`DODOE_PYTHON_ENABLED`） |
 
 ## 2D 物理脚本接入现状
 

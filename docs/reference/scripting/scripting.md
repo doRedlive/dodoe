@@ -5,22 +5,22 @@
 | 目录 | 关键类型 |
 |---|---|
 | `engine/src/runtime/function/script/` | `ScriptSystem`、`ScriptEngine`、`ScriptRuntime`、`ScriptGlue`、native host |
-| `engine/src/runtime/function/script/tooling/` | `ToolInterpreter` |
+| `engine/src/runtime/function/script/python/` | `PythonScriptExtension`、Python bindings |
 | `engine/src/scriptcore/Source/` | C# World、Scene、Entity、Behaviour、Render、UI、Input、Time API |
 | `engine/src/scriptcore/Source/ScriptHub/` | unmanaged entrypoint、assembly、types、instance、field、snapshot、native calls |
 | `engine/src/_generated/script/` | generated native calls、bindings、glue declarations |
 
 ## Runtime
 
-`ScriptSystem` 创建 `ScriptEngine` 和 `ScriptRuntime`，初始化 `ScriptGlue`，加载 assembly classes，并管理 ToolInterpreter。关闭时依次关闭 tooling、glue、runtime 和 engine。
+`ScriptSystem` 创建 `ScriptEngine` 和 `ScriptRuntime`，初始化 `ScriptGlue`，加载 assembly classes，并通过 `ScriptExtension` 管理 Lua 与 Python 扩展的生命周期。关闭时先结束并释放扩展，再关闭 glue、runtime 和 engine。
 
 `ScriptEngine` 负责应用程序集的构建、加载、卸载和 source fingerprint。`ScriptRuntime` 维护 managed type、实例、field data、lifecycle 调用、snapshot 与 restore。
 
 ## Tooling（Python）
 
-`ToolInterpreter` 通过 pybind11 内嵌 Python 3.13（`DODOE_PYTHON_ENABLED`，默认开启），初始化时导入内嵌模块 `dodoe`。编辑器命令 `script.execute path=<file>`（同样可通过 MCP 调用）用于执行 Python 脚本。构建时 CMake 会把 `engine/external/python` 下的 DLL、`Lib/`、`DLLs/` 复制到输出目录。
+`PythonScriptExtension` 按 `ScriptExtension` 的生命周期管理 pybind11 内嵌 Python（`DODOE_PYTHON_ENABLED`）；运行时可加载项目的 `Assets/Scripts/main.py` 并调用 `doStart`、`doUpdate`、`doFixedUpdate`、`doFinalize`。编辑器命令 `script.execute path=<file>`（同样可通过 MCP 调用）执行 Python 工具脚本。构建时 CMake 会把 `engine/external/python` 下的 DLL、`Lib/`、`DLLs/` 复制到输出目录。
 
-Python 模块 `dodoe` 提供的运行时能力与 C# 脚本侧对齐：`Object`/`Resources`/`FilePath`（Texture2D、TextureCubemap、Sprite、Material、Mesh、AudioClip、Anim2DClip、AnimatorController、Tileset、Prefab）、`World`/`Scene`/`Entity`（增删改查、层级、激活、场景加载异步 token、保存、模型/预制体导入导出、层级 dump）、组件字段与 `PPtr`/UUID 引用属性、`Time`/`Debug`/`Input`（含事件订阅）、`Physics2D`（射线/盒投射、重叠、碰撞事件、碰撞距离、忽略碰撞）、`Tilemap`（数据/瓦片集/图层设置）、`UI`（元素树、查找/创建/删除、回调与状态轮询、UIDocument）。
+Python 内嵌模块 `dodoe` 的常用 API 采用与 Lua 接近的 camelCase 形态，例如 `dodoe.logInfo`、`dodoe.getWorld()`、`world.getActiveScene()`、`scene.createEntity()`、`entity.getComponent(dodoe.components.TransformComponent)`、`dodoe.getInputManager()` 和 `dodoe.getResourceManager()`。既有专用工具接口仍保留，以支持物理、Tilemap 与 UI 等扩展能力。
 
 ## Native Bridge
 

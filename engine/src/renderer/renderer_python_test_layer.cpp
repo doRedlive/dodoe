@@ -18,7 +18,7 @@ namespace cutie {
         const dodoe::FsPath script_path = dodoe::Project::ActiveProject()
             ? dodoe::Project::ProjectDirectory() / "Assets" / "Scripts" / "showcase_python_test.py"
             : dodoe::FsPath{DODOE_ROOT} / "tests/Projects/Showcase/Assets/Scripts/showcase_python_test.py";
-        if (!script_sys->Execute(script_path)) {
+        if (!script_sys->executePythonFile(script_path)) {
             DO_ERROR("SandboxLayer: failed to execute '{}'", script_path.string());
         }
     }

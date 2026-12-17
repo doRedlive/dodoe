@@ -76,20 +76,20 @@ namespace dodoe::py_bindings {
 
     void RegisterTilemap(py::module_& m) {
         py::module_ tilemap = m.def_submodule("Tilemap");
-        tilemap.def("set_data", &SetTilemapData,
+        tilemap.def("setData", &SetTilemapData,
             py::arg("entity"), py::arg("width"), py::arg("height"),
-            py::arg("tile_width") = 16, py::arg("tile_height") = 16);
-        tilemap.def("add_tileset", &AddTilesetToTilemap,
-            py::arg("entity"), py::arg("name") = String(), py::arg("first_gid") = 1u,
-            py::arg("tile_width") = 16u, py::arg("tile_height") = 16u,
-            py::arg("columns") = 0u, py::arg("tile_count") = 0u,
+            py::arg("tileWidth") = 16, py::arg("tileHeight") = 16);
+        tilemap.def("addTileset", &AddTilesetToTilemap,
+            py::arg("entity"), py::arg("name") = String(), py::arg("firstGid") = 1u,
+            py::arg("tileWidth") = 16u, py::arg("tileHeight") = 16u,
+            py::arg("columns") = 0u, py::arg("tileCount") = 0u,
             py::arg("margin") = 0u, py::arg("spacing") = 0u,
-            py::arg("image_path") = String(), py::arg("texture_id") = 0u,
+            py::arg("imagePath") = String(), py::arg("textureId") = 0u,
             py::arg("source") = String());
-        tilemap.def("set_layer_data", &SetTileLayerData,
+        tilemap.def("setLayerData", &SetTileLayerData,
             py::arg("entity"), py::arg("tiles"), py::arg("width"), py::arg("height"),
             py::arg("name") = String(), py::arg("visible") = true,
-            py::arg("opacity") = 1.0f, py::arg("offset_x") = 0, py::arg("offset_y") = 0);
+            py::arg("opacity") = 1.0f, py::arg("offsetX") = 0, py::arg("offsetY") = 0);
     }
 
 } // namespace dodoe::py_bindings

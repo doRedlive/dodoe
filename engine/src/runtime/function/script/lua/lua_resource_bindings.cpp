@@ -40,7 +40,7 @@ namespace dodoe {
             if (path.empty()) return sol::make_object(lua, sol::lua_nil);
             ResourceManager& resources = ResourceManager::Self();
             if (!resources.getAssetManager()) return sol::make_object(lua, sol::lua_nil);
-            T* object = resources.loadObjectByPath<T>(FileID(String(path)));
+            T* object = resources.loadSyncByPath<T>(FileID(String(path)));
             if (!object) return sol::make_object(lua, sol::lua_nil);
             return sol::make_object(lua, LuaResourceRef<T>{object->getHandle()});
         }

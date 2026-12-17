@@ -866,13 +866,13 @@ namespace dodoe {
 
         static int native_texture_load(const char* path) {
             if (!path || path[0] == '\0') return 0;
-            auto* tex = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID(String(path)));
+            auto* tex = ResourceManager::Self().loadSyncByPath<Texture2D>(FileID(String(path)));
             return tex ? (int)tex->getInstanceID() : 0;
         }
 
         static int native_sprite_load(const char* path) {
             if (!path || path[0] == '\0') return 0;
-            auto* sprite = ResourceManager::Self().loadObjectByPath<Sprite>(FileID(String(path)));
+            auto* sprite = ResourceManager::Self().loadSyncByPath<Sprite>(FileID(String(path)));
             return sprite ? (int)sprite->getInstanceID() : 0;
         }
 
@@ -880,31 +880,31 @@ namespace dodoe {
             if (!path || path[0] == '\0' || !type_name) return 0;
             const FileID file_id{String(path)};
             if (strcmp(type_name, "Texture2D") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<Texture2D>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<Texture2D>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             if (strcmp(type_name, "Sprite") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<Sprite>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<Sprite>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             if (strcmp(type_name, "Material") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<Material>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<Material>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             if (strcmp(type_name, "AnimationClip") == 0 || strcmp(type_name, "Anim2DClip") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<Anim2DClip>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<Anim2DClip>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             if (strcmp(type_name, "Mesh") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<Mesh>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<Mesh>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             if (strcmp(type_name, "AudioClip") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<AudioClip>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<AudioClip>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             if (strcmp(type_name, "AnimatorController") == 0) {
-                auto* obj = ResourceManager::Self().loadObjectByPath<AnimatorController>(file_id);
+                auto* obj = ResourceManager::Self().loadSyncByPath<AnimatorController>(file_id);
                 return obj ? (int)obj->getInstanceID() : 0;
             }
             return 0;

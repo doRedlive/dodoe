@@ -1,10 +1,10 @@
 #ifdef DODOE_PYTHON_ENABLED
 
-#include "runtime/function/script/tooling/py_bindings.h"
+#include "runtime/function/script/python/py_bindings.h"
 
 #include "runtime/function/world/components.h"
 #include "runtime/function/world/entity.h"
-#include "runtime/function/script/tooling/py_bindings_custom.h"
+#include "runtime/function/script/python/py_bindings_custom.h"
 
 namespace dodoe::py_bindings {
 
@@ -79,7 +79,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("size", &BoxColliderComponent::size)
 
-        .def_readwrite("is_sensor", &BoxColliderComponent::is_sensor)
+        .def_readwrite("isSensor", &BoxColliderComponent::is_sensor)
 
         .def_readwrite("layer", &BoxColliderComponent::layer)
 
@@ -129,7 +129,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("half_height", &CapsuleColliderComponent::half_height)
 
-        .def_readwrite("is_sensor", &CapsuleColliderComponent::is_sensor)
+        .def_readwrite("isSensor", &CapsuleColliderComponent::is_sensor)
 
         .def_readwrite("layer", &CapsuleColliderComponent::layer)
 
@@ -171,7 +171,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("size", &BoxCollider2DComponent::size)
 
-        .def_readwrite("is_sensor", &BoxCollider2DComponent::is_sensor)
+        .def_readwrite("isSensor", &BoxCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &BoxCollider2DComponent::layer)
 
@@ -198,7 +198,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("radius", &CircleCollider2DComponent::radius)
 
-        .def_readwrite("is_sensor", &CircleCollider2DComponent::is_sensor)
+        .def_readwrite("isSensor", &CircleCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &CircleCollider2DComponent::layer)
 
@@ -227,7 +227,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("radius", &CapsuleCollider2DComponent::radius)
 
-        .def_readwrite("is_sensor", &CapsuleCollider2DComponent::is_sensor)
+        .def_readwrite("isSensor", &CapsuleCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &CapsuleCollider2DComponent::layer)
 
@@ -252,7 +252,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("offset", &EdgeCollider2DComponent::offset)
 
-        .def_readwrite("is_sensor", &EdgeCollider2DComponent::is_sensor)
+        .def_readwrite("isSensor", &EdgeCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &EdgeCollider2DComponent::layer)
 
@@ -273,7 +273,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("offset", &PolygonCollider2DComponent::offset)
 
-        .def_readwrite("is_sensor", &PolygonCollider2DComponent::is_sensor)
+        .def_readwrite("isSensor", &PolygonCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &PolygonCollider2DComponent::layer)
 
@@ -666,7 +666,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("radius", &SphereColliderComponent::radius)
 
-        .def_readwrite("is_sensor", &SphereColliderComponent::is_sensor)
+        .def_readwrite("isSensor", &SphereColliderComponent::is_sensor)
 
         .def_readwrite("layer", &SphereColliderComponent::layer)
 

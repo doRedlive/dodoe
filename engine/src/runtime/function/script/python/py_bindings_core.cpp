@@ -14,6 +14,8 @@
 #include "runtime/function/input/input_serialization.h"
 #include "runtime/function/input/key_code.h"
 #include "runtime/function/input/mouse_code.h"
+#include "runtime/function/window/window_manager.h"
+#include "runtime/function/window/window.h"
 
 #include <cmath>
 #include <memory>
@@ -41,13 +43,13 @@ namespace {
         .def(py::self / S()) \
         .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y)); }) \
         .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y; }) \
-        .def_property_readonly("length_squared", [](const T& v) { \
+        .def_property_readonly("lengthSquared", [](const T& v) { \
             return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y; \
         }) \
         .def_property_readonly("length", [](const T& v) { \
             return std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y); \
         }) \
-        .def("normalized", [](const T& v) { \
+        .def("getNormalized", [](const T& v) { \
             const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y); \
             if (len <= 1e-8) return T{}; \
             return T(static_cast<S>(v.x / len), static_cast<S>(v.y / len)); \
@@ -57,10 +59,10 @@ namespace {
             if (len <= 1e-8) { v.x = static_cast<S>(0); v.y = static_cast<S>(0); return; } \
             v.x = static_cast<S>(v.x / len); v.y = static_cast<S>(v.y / len); \
         }) \
-        .def_static("dot", [](const T& a, const T& b) { \
+        .def_static("calculateDotProduct", [](const T& a, const T& b) { \
             return static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y; \
         }) \
-        .def_static("distance", [](const T& a, const T& b) { \
+        .def_static("calculateDistance", [](const T& a, const T& b) { \
             const double dx = static_cast<double>(a.x) - b.x; \
             const double dy = static_cast<double>(a.y) - b.y; \
             return std::sqrt(dx * dx + dy * dy); \
@@ -84,13 +86,13 @@ namespace {
         .def(py::self / S()) \
         .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y), static_cast<S>(-v.z)); }) \
         .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }) \
-        .def_property_readonly("length_squared", [](const T& v) { \
+        .def_property_readonly("lengthSquared", [](const T& v) { \
             return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z; \
         }) \
         .def_property_readonly("length", [](const T& v) { \
             return std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z); \
         }) \
-        .def("normalized", [](const T& v) { \
+        .def("getNormalized", [](const T& v) { \
             const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z); \
             if (len <= 1e-8) return T{}; \
             return T(static_cast<S>(v.x / len), static_cast<S>(v.y / len), static_cast<S>(v.z / len)); \
@@ -100,10 +102,10 @@ namespace {
             if (len <= 1e-8) { v.x = static_cast<S>(0); v.y = static_cast<S>(0); v.z = static_cast<S>(0); return; } \
             v.x = static_cast<S>(v.x / len); v.y = static_cast<S>(v.y / len); v.z = static_cast<S>(v.z / len); \
         }) \
-        .def_static("dot", [](const T& a, const T& b) { \
+        .def_static("calculateDotProduct", [](const T& a, const T& b) { \
             return static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y + static_cast<double>(a.z) * b.z; \
         }) \
-        .def_static("distance", [](const T& a, const T& b) { \
+        .def_static("calculateDistance", [](const T& a, const T& b) { \
             const double dx = static_cast<double>(a.x) - b.x; \
             const double dy = static_cast<double>(a.y) - b.y; \
             const double dz = static_cast<double>(a.z) - b.z; \
@@ -129,13 +131,13 @@ namespace {
         .def(py::self / S()) \
         .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y), static_cast<S>(-v.z), static_cast<S>(-v.w)); }) \
         .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w; }) \
-        .def_property_readonly("length_squared", [](const T& v) { \
+        .def_property_readonly("lengthSquared", [](const T& v) { \
             return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w; \
         }) \
         .def_property_readonly("length", [](const T& v) { \
             return std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w); \
         }) \
-        .def("normalized", [](const T& v) { \
+        .def("getNormalized", [](const T& v) { \
             const double len = std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w); \
             if (len <= 1e-8) return T{}; \
             return T(static_cast<S>(v.x / len), static_cast<S>(v.y / len), static_cast<S>(v.z / len), static_cast<S>(v.w / len)); \
@@ -145,10 +147,10 @@ namespace {
             if (len <= 1e-8) { v.x = static_cast<S>(0); v.y = static_cast<S>(0); v.z = static_cast<S>(0); v.w = static_cast<S>(0); return; } \
             v.x = static_cast<S>(v.x / len); v.y = static_cast<S>(v.y / len); v.z = static_cast<S>(v.z / len); v.w = static_cast<S>(v.w / len); \
         }) \
-        .def_static("dot", [](const T& a, const T& b) { \
+        .def_static("calculateDotProduct", [](const T& a, const T& b) { \
             return static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y + static_cast<double>(a.z) * b.z + static_cast<double>(a.w) * b.w; \
         }) \
-        .def_static("distance", [](const T& a, const T& b) { \
+        .def_static("calculateDistance", [](const T& a, const T& b) { \
             const double dx = static_cast<double>(a.x) - b.x; \
             const double dy = static_cast<double>(a.y) - b.y; \
             const double dz = static_cast<double>(a.z) - b.z; \
@@ -172,6 +174,8 @@ namespace {
     })
 
 }
+
+    struct PyInputManagerHandle {};
 
     struct PyInputSubscriptionSlot {
         py::function callback;
@@ -255,33 +259,164 @@ namespace {
     }
 
 void RegisterCore(py::module_& m) {
-    m.def("log_info", [](const String& msg) { LOG_INFO("Py: {}", msg); });
-    m.def("log_warn", [](const String& msg) { LOG_WARN("Py: {}", msg); });
-    m.def("log_error", [](const String& msg) { LOG_ERROR("Py: {}", msg); });
+    m.def("logInfo", [](const String& msg) { LOG_INFO("Python: {}", msg); });
+    m.def("logWarn", [](const String& msg) { LOG_WARN("Python: {}", msg); });
+    m.def("logError", [](const String& msg) { LOG_ERROR("Python: {}", msg); });
 
     py::module_ debug_module = m.def_submodule("Debug");
+    debug_module.def("logInfo", [](const String& msg) { LOG_INFO("{}", msg); });
+    debug_module.def("logWarn", [](const String& msg) { LOG_WARN("{}", msg); });
+    debug_module.def("logError", [](const String& msg) { LOG_ERROR("{}", msg); });
     debug_module.def("log", [](const String& msg) { LOG_INFO("{}", msg); });
-    debug_module.def("log_warning", [](const String& msg) { LOG_WARN("{}", msg); });
-    debug_module.def("log_error", [](const String& msg) { LOG_ERROR("{}", msg); });
 
     py::module_ time_module = m.def_submodule("Time");
-    DO_PY_TIME_GET(get_delta_time, Float, getDeltaTime, 0.0f);
-    DO_PY_TIME_GET(get_current_time, Float, getCurrentTime, 0.0f);
-    DO_PY_TIME_GET(get_unscaled_delta_time, Float, getUnscaledDeltaTime, 0.0f);
-    DO_PY_TIME_GET(get_fps, Int, getFps, 0);
-    DO_PY_TIME_GET(get_time_scale, Float, getTimeScale, 1.0f);
-    DO_PY_TIME_SET(set_time_scale, Float, setTimeScale);
-    DO_PY_TIME_GET(get_target_fps, Int, getTargetFps, -1);
-    DO_PY_TIME_SET(set_target_fps, Int, setTargetFps);
-    time_module.def("fixed_delta_time", []() -> Float {
+    py::class_<TimeSystem>(m, "TimeSystem")
+        .def("isValid", [](const TimeSystem&) { return GetTimeSystem() != nullptr; })
+        .def("getDeltaTime", &TimeSystem::getDeltaTime)
+        .def("getCurrentTime", &TimeSystem::getCurrentTime)
+        .def("getUnscaledDeltaTime", &TimeSystem::getUnscaledDeltaTime)
+        .def("getFps", &TimeSystem::getFps)
+        .def("getTimeScale", &TimeSystem::getTimeScale)
+        .def("setTimeScale", &TimeSystem::setTimeScale)
+        .def("getTargetFps", &TimeSystem::getTargetFps)
+        .def("setTargetFps", &TimeSystem::setTargetFps);
+    m.def("getTimeSystem", []() -> TimeSystem* { return GetTimeSystem(); },
+        py::return_value_policy::reference);
+    py::class_<Window>(m, "Window")
+        .def("isValid", [](Window& window) {
+            WindowManager* manager = GetWindowManager();
+            return manager && manager->getWindow() == &window;
+        })
+        .def("isHostMode", &Window::isHostMode)
+        .def("getWidth", &Window::getWidth)
+        .def("getHeight", &Window::getHeight)
+        .def("getPixelSize", &Window::getPixelSize)
+        .def("isMaximized", &Window::isMaximized)
+        .def("maximize", &Window::maximize)
+        .def("restore", &Window::restore)
+        .def("setSize", &Window::setSize)
+        .def("setPixelSize", &Window::setPixelSize);
+    py::class_<WindowManager>(m, "WindowManager")
+        .def("isValid", [](WindowManager& manager) { return GetWindowManager() == &manager; })
+        .def("getWindow", &WindowManager::getWindow, py::return_value_policy::reference);
+    m.def("getWindowManager", []() -> WindowManager* { return GetWindowManager(); },
+        py::return_value_policy::reference);
+    m.def("getWindow", []() -> Window* {
+        WindowManager* manager = GetWindowManager();
+        return manager ? manager->getWindow() : nullptr;
+    }, py::return_value_policy::reference);
+    py::class_<PyInputManagerHandle>(m, "InputManager")
+        .def("isValid", [](const PyInputManagerHandle&) { return dodoe::GetInputManager() != nullptr; })
+        .def("registerActionMap", [](const PyInputManagerHandle&, const String& name, Int priority) {
+            return Input::RegisterActionMap(name, priority);
+        }, py::arg("mapName"), py::arg("priority") = 0)
+        .def("unregisterActionMap", [](const PyInputManagerHandle&, StringView name) {
+            return Input::UnregisterActionMap(name);
+        })
+        .def("setActionMapEnabled", [](const PyInputManagerHandle&, StringView name, Bool enabled) {
+            return Input::SetActionMapEnabled(name, enabled);
+        })
+        .def("setActionMapConsume", [](const PyInputManagerHandle&, StringView name, Bool consume) {
+            return Input::SetActionMapConsume(name, consume);
+        })
+        .def("pushInputContext", [](const PyInputManagerHandle&, StringView name) {
+            return Input::PushInputContext(name);
+        })
+        .def("popInputContext", [](const PyInputManagerHandle&, StringView name) {
+            return Input::PopInputContext(name);
+        })
+        .def("findActionId", [](const PyInputManagerHandle&, StringView map_name, StringView action_name) {
+            return Input::FindActionId(map_name, action_name);
+        })
+        .def("findActionId", [](const PyInputManagerHandle&, StringView qualified_name) {
+            return Input::FindActionId(qualified_name);
+        })
+        .def("isActionDown", [](const PyInputManagerHandle&, StringView action_name) {
+            return Input::IsActionDown(action_name);
+        })
+        .def("wasActionPressed", [](const PyInputManagerHandle&, StringView action_name) {
+            return Input::WasActionPressed(action_name);
+        })
+        .def("wasActionReleased", [](const PyInputManagerHandle&, StringView action_name) {
+            return Input::WasActionReleased(action_name);
+        })
+        .def("getActionAxis", [](const PyInputManagerHandle&, StringView action_name) {
+            return Input::GetActionAxis(action_name);
+        })
+        .def("getActionVector2", [](const PyInputManagerHandle&, StringView action_name) {
+            return Input::GetActionVector2(action_name);
+        })
+        .def("isActionDownById", [](const PyInputManagerHandle&, InputActionId id) {
+            return Input::IsActionDown(id);
+        })
+        .def("wasActionPressedById", [](const PyInputManagerHandle&, InputActionId id) {
+            return Input::WasActionPressed(id);
+        })
+        .def("wasActionReleasedById", [](const PyInputManagerHandle&, InputActionId id) {
+            return Input::WasActionReleased(id);
+        })
+        .def("getActionAxisById", [](const PyInputManagerHandle&, InputActionId id) {
+            return Input::GetActionAxis(id);
+        })
+        .def("getActionVector2ById", [](const PyInputManagerHandle&, InputActionId id) {
+            return Input::GetActionVector2(id);
+        })
+        .def("getMousePosition", [](const PyInputManagerHandle&) { return Input::GetMousePosition(); })
+        .def("getMouseDelta", [](const PyInputManagerHandle&) { return Input::GetMouseDelta(); })
+        .def("getMouseWheel", [](const PyInputManagerHandle&) { return Input::GetMouseWheel(); })
+        .def("isGamepadConnected", [](const PyInputManagerHandle&, InputDeviceId device_id) {
+            return Input::IsGamepadConnected(device_id);
+        }, py::arg("deviceId") = 0)
+        .def("isGamepadButtonDown", [](const PyInputManagerHandle&, InputDeviceId device_id, GamepadButtonCode button) {
+            return Input::IsGamepadButtonDown(device_id, button);
+        }, py::arg("deviceId"), py::arg("button"))
+        .def("isGamepadButtonPressed", [](const PyInputManagerHandle&, InputDeviceId device_id, GamepadButtonCode button) {
+            return Input::IsGamepadButtonPressed(device_id, button);
+        }, py::arg("deviceId"), py::arg("button"))
+        .def("isGamepadButtonReleased", [](const PyInputManagerHandle&, InputDeviceId device_id, GamepadButtonCode button) {
+            return Input::IsGamepadButtonReleased(device_id, button);
+        }, py::arg("deviceId"), py::arg("button"))
+        .def("getGamepadAxis", [](const PyInputManagerHandle&, InputDeviceId device_id, GamepadAxisCode axis) {
+            return Input::GetGamepadAxis(device_id, axis);
+        }, py::arg("deviceId"), py::arg("axis"))
+        .def("beginRebindSession", [](const PyInputManagerHandle&, StringView map_name,
+                                      StringView action_name, Size_t binding_index) {
+            return Input::BeginRebindSession(map_name, action_name, binding_index);
+        })
+        .def("cancelRebindSession", [](const PyInputManagerHandle&) { Input::CancelRebindSession(); })
+        .def("isRebindSessionActive", [](const PyInputManagerHandle&) {
+            return Input::IsRebindSessionActive();
+        })
+        .def("subscribe", [](const PyInputManagerHandle&, const String& action_name,
+                              InputActionPhase phase, py::function callback) {
+            return SubscribeInputByName(action_name, phase, std::move(callback));
+        }, py::arg("actionName"), py::arg("phase"), py::arg("callback"))
+        .def("subscribeById", [](const PyInputManagerHandle&, InputActionId action_id,
+                                 InputActionPhase phase, py::function callback) {
+            return SubscribeInputById(action_id, phase, std::move(callback));
+        }, py::arg("actionId"), py::arg("phase"), py::arg("callback"))
+        .def("unsubscribe", [](const PyInputManagerHandle&, InputSubscriptionId id) {
+            UnsubscribeInput(id);
+        });
+    m.def("getInputManager", []() { return PyInputManagerHandle{}; });
+
+    DO_PY_TIME_GET(getDeltaTime, Float, getDeltaTime, 0.0f);
+    DO_PY_TIME_GET(getCurrentTime, Float, getCurrentTime, 0.0f);
+    DO_PY_TIME_GET(getUnscaledDeltaTime, Float, getUnscaledDeltaTime, 0.0f);
+    DO_PY_TIME_GET(getFps, Int, getFps, 0);
+    DO_PY_TIME_GET(getTimeScale, Float, getTimeScale, 1.0f);
+    DO_PY_TIME_SET(setTimeScale, Float, setTimeScale);
+    DO_PY_TIME_GET(getTargetFps, Int, getTargetFps, -1);
+    DO_PY_TIME_SET(setTargetFps, Int, setTargetFps);
+    time_module.def("getFixedDeltaTime", []() -> Float {
         auto* physics = dodoe::GetPhysicsSystem();
         return physics ? physics->getFixedDt() : 1.0f / 60.0f;
     });
-    time_module.def("time", []() -> Float {
+    time_module.def("getTime", []() -> Float {
         auto* ts = GetTimeSystem();
         return ts ? ts->getCurrentTime() : 0.0f;
     });
-    time_module.def("time_scale", []() -> Float {
+    time_module.def("getTimeScale", []() -> Float {
         auto* ts = GetTimeSystem();
         return ts ? ts->getTimeScale() : 1.0f;
     });
@@ -315,10 +450,10 @@ void RegisterCore(py::module_& m) {
         .def_property("y", [](const Quaternion& q) { return q.y; }, [](Quaternion& q, float v) { q.y = v; })
         .def_property("z", [](const Quaternion& q) { return q.z; }, [](Quaternion& q, float v) { q.z = v; })
         .def_property("w", [](const Quaternion& q) { return q.w; }, [](Quaternion& q, float v) { q.w = v; })
-        .def_static("identity", []() { return Quaternion(1.0f, 0.0f, 0.0f, 0.0f); })
-        .def_static("euler", &EulerToQuaternion,
-            py::arg("x_deg"), py::arg("y_deg"), py::arg("z_deg"))
-        .def_static("euler_vec", [](const Vector3f& euler) {
+        .def_static("createIdentity", []() { return Quaternion(1.0f, 0.0f, 0.0f, 0.0f); })
+        .def_static("createFromEuler", &EulerToQuaternion,
+            py::arg("xDeg"), py::arg("yDeg"), py::arg("zDeg"))
+        .def_static("createFromEulerVector", [](const Vector3f& euler) {
             return EulerToQuaternion(euler.x, euler.y, euler.z);
         }, py::arg("euler"))
         .def("__mul__", [](const Quaternion& a, const Quaternion& b) { return a * b; })
@@ -331,14 +466,14 @@ void RegisterCore(py::module_& m) {
     py::class_<UUID>(m, "UUID")
         .def(py::init<uint64_t>(), py::arg("value") = 0)
         .def_property_readonly("value", [](const UUID& uuid) { return static_cast<uint64_t>(uuid); })
-        .def("is_valid", &UUID::isValid)
+        .def("isValid", &UUID::isValid)
         .def("__int__", [](const UUID& uuid) { return static_cast<uint64_t>(uuid); })
         .def("__eq__", [](const UUID& a, const UUID& b) { return a == b; })
         .def("__repr__", [](const UUID& uuid) {
             return "UUID(" + std::to_string(static_cast<uint64_t>(uuid)) + ")";
         })
         .def_static("generate", &UUID::Generate)
-        .def_static("from_string", &UUID::FromString);
+        .def_static("parseString", &UUID::FromString);
 
     py::enum_<KeyCode>(m, "KeyCode")
         .value("A", KeyCode::A).value("B", KeyCode::B).value("C", KeyCode::C).value("D", KeyCode::D)
@@ -433,20 +568,20 @@ void RegisterCore(py::module_& m) {
         .export_values();
 
     py::class_<InputActionEvent>(m, "InputActionEvent")
-        .def_readonly("action_id", &InputActionEvent::action_id)
-        .def_readonly("map_name", &InputActionEvent::map_name)
-        .def_readonly("action_name", &InputActionEvent::action_name)
+        .def_readonly("actionId", &InputActionEvent::action_id)
+        .def_readonly("mapName", &InputActionEvent::map_name)
+        .def_readonly("actionName", &InputActionEvent::action_name)
         .def_readonly("phase", &InputActionEvent::phase)
-        .def("read_value_as_button", [](const InputActionEvent& event) {
+        .def("readValueAsButton", [](const InputActionEvent& event) {
             if (const auto* value = std::get_if<Bool>(&event.value)) return *value;
             return false;
         })
-        .def("read_value_as_axis", [](const InputActionEvent& event) {
+        .def("readValueAsAxis", [](const InputActionEvent& event) {
             if (const auto* value = std::get_if<Float>(&event.value)) return *value;
             if (const auto* value = std::get_if<Bool>(&event.value)) return *value ? 1.0f : 0.0f;
             return 0.0f;
         })
-        .def("read_value_as_vector2", [](const InputActionEvent& event) {
+        .def("readValueAsVector2", [](const InputActionEvent& event) {
             if (const auto* value = std::get_if<Vector2f>(&event.value)) return *value;
             if (const auto* value = std::get_if<Float>(&event.value)) return Vector2f(*value, 0.0f);
             if (const auto* value = std::get_if<Bool>(&event.value)) return Vector2f(*value ? 1.0f : 0.0f, 0.0f);
@@ -454,28 +589,28 @@ void RegisterCore(py::module_& m) {
         });
 
     py::class_<Input>(m, "Input")
-        .def_static("register_action_map", &Input::RegisterActionMap, py::arg("map_name"), py::arg("priority") = 0)
-        .def_static("unregister_action_map", &Input::UnregisterActionMap)
-        .def_static("set_action_map_enabled", &Input::SetActionMapEnabled)
-        .def_static("set_action_map_consume", &Input::SetActionMapConsume)
-        .def_static("push_input_context", &Input::PushInputContext)
-        .def_static("pop_input_context", &Input::PopInputContext)
-        .def_static("register_action", &Input::RegisterAction)
-        .def_static("bind_key", &Input::BindKey, py::arg("map_name"), py::arg("action_name"), py::arg("key"), py::arg("scale") = 1.0f)
-        .def_static("bind_key_2d", &Input::BindKey2D)
-        .def_static("bind_mouse_button", &Input::BindMouseButton)
-        .def_static("bind_mouse_delta", &Input::BindMouseDelta)
-        .def_static("bind_mouse_wheel", &Input::BindMouseWheel)
-        .def_static("bind_gamepad_button", &Input::BindGamepadButton,
-                    py::arg("map_name"), py::arg("action_name"), py::arg("button"),
-                    py::arg("device_id") = 0, py::arg("scale") = 1.0f)
-        .def_static("bind_gamepad_axis", &Input::BindGamepadAxis,
-                    py::arg("map_name"), py::arg("action_name"), py::arg("axis"),
-                    py::arg("device_id") = 0, py::arg("scale") = 1.0f)
-        .def_static("bind_gamepad_stick", &Input::BindGamepadStick,
-                    py::arg("map_name"), py::arg("action_name"), py::arg("stick_axis"),
-                    py::arg("device_id") = 0, py::arg("scale") = 1.0f)
-        .def_static("bind_composite",
+        .def_static("registerActionMap", &Input::RegisterActionMap, py::arg("mapName"), py::arg("priority") = 0)
+        .def_static("unregisterActionMap", &Input::UnregisterActionMap)
+        .def_static("setActionMapEnabled", &Input::SetActionMapEnabled)
+        .def_static("setActionMapConsume", &Input::SetActionMapConsume)
+        .def_static("pushInputContext", &Input::PushInputContext)
+        .def_static("popInputContext", &Input::PopInputContext)
+        .def_static("registerAction", &Input::RegisterAction)
+        .def_static("bindKey", &Input::BindKey, py::arg("mapName"), py::arg("actionName"), py::arg("key"), py::arg("scale") = 1.0f)
+        .def_static("bindKey2D", &Input::BindKey2D)
+        .def_static("bindMouseButton", &Input::BindMouseButton)
+        .def_static("bindMouseDelta", &Input::BindMouseDelta)
+        .def_static("bindMouseWheel", &Input::BindMouseWheel)
+        .def_static("bindGamepadButton", &Input::BindGamepadButton,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("button"),
+                    py::arg("deviceId") = 0, py::arg("scale") = 1.0f)
+        .def_static("bindGamepadAxis", &Input::BindGamepadAxis,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("axis"),
+                    py::arg("deviceId") = 0, py::arg("scale") = 1.0f)
+        .def_static("bindGamepadStick", &Input::BindGamepadStick,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("stickAxis"),
+                    py::arg("deviceId") = 0, py::arg("scale") = 1.0f)
+        .def_static("bindComposite",
                     [](StringView map_name, StringView action_name, const std::string& parts_json, InputDeviceId device_id) {
                         DynamicArray<InputBinding> parts;
                         try {
@@ -486,17 +621,17 @@ void RegisterCore(py::module_& m) {
                         } catch (const Json::exception&) {
                         }
                         return Input::BindComposite(map_name, action_name, parts, device_id);
-                    }, py::arg("map_name"), py::arg("action_name"), py::arg("parts_json"), py::arg("device_id") = 0)
-        .def_static("set_binding_interaction", &Input::SetBindingInteraction,
-                    py::arg("map_name"), py::arg("action_name"), py::arg("interaction"),
-                    py::arg("hold_seconds") = 0.5f)
-        .def_static("set_binding_tap_params", &Input::SetBindingTapParams,
-                    py::arg("map_name"), py::arg("action_name"), py::arg("binding_index"),
-                    py::arg("tap_count"), py::arg("tap_window_seconds"))
-        .def_static("set_binding_repeat_params", &Input::SetBindingRepeatParams,
-                    py::arg("map_name"), py::arg("action_name"), py::arg("binding_index"),
-                    py::arg("repeat_delay"), py::arg("repeat_rate"))
-        .def_static("set_binding_processor",
+                    }, py::arg("mapName"), py::arg("actionName"), py::arg("partsJson"), py::arg("deviceId") = 0)
+        .def_static("setBindingInteraction", &Input::SetBindingInteraction,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("interaction"),
+                    py::arg("holdSeconds") = 0.5f)
+        .def_static("setBindingTapParams", &Input::SetBindingTapParams,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("bindingIndex"),
+                    py::arg("tapCount"), py::arg("tapWindowSeconds"))
+        .def_static("setBindingRepeatParams", &Input::SetBindingRepeatParams,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("bindingIndex"),
+                    py::arg("repeatDelay"), py::arg("repeatRate"))
+        .def_static("setBindingProcessor",
                     [](StringView map_name, StringView action_name, Size_t binding_index,
                        InputProcessorType type, Float a, Float b) {
                         InputProcessor processor;
@@ -504,41 +639,41 @@ void RegisterCore(py::module_& m) {
                         processor.a = a;
                         processor.b = b;
                         return Input::SetBindingProcessor(map_name, action_name, binding_index, processor);
-                    }, py::arg("map_name"), py::arg("action_name"), py::arg("binding_index"),
+                    }, py::arg("mapName"), py::arg("actionName"), py::arg("bindingIndex"),
                     py::arg("type"), py::arg("a") = 0.0f, py::arg("b") = 1.0f)
-        .def_static("load_action_asset", &Input::LoadActionAsset)
-        .def_static("load_config_overrides",
+        .def_static("loadActionAsset", &Input::LoadActionAsset)
+        .def_static("loadConfigOverrides",
                     [](const std::string& project_path, const std::string& user_path) {
                         return Input::LoadConfigOverrides(FsPath(project_path), FsPath(user_path));
                     })
-        .def_static("save_user_config_overrides",
+        .def_static("saveUserConfigOverrides",
                     [](const std::string& user_path) {
                         return Input::SaveUserConfigOverrides(FsPath(user_path));
                     })
-        .def_static("find_action_id", (InputActionId(*)(StringView, StringView)) &Input::FindActionId)
-        .def_static("find_action_id_qualified", (InputActionId(*)(StringView)) &Input::FindActionId)
-        .def_static("is_action_down", (Bool(*)(StringView)) &Input::IsActionDown)
-        .def_static("was_action_pressed", (Bool(*)(StringView)) &Input::WasActionPressed)
-        .def_static("was_action_released", (Bool(*)(StringView)) &Input::WasActionReleased)
-        .def_static("get_action_axis", (Float(*)(StringView)) &Input::GetActionAxis)
-        .def_static("get_action_vector2", (Vector2f(*)(StringView)) &Input::GetActionVector2)
-        .def_static("is_action_down_by_id", (Bool(*)(InputActionId)) &Input::IsActionDown)
-        .def_static("was_action_pressed_by_id", (Bool(*)(InputActionId)) &Input::WasActionPressed)
-        .def_static("was_action_released_by_id", (Bool(*)(InputActionId)) &Input::WasActionReleased)
-        .def_static("get_action_axis_by_id", (Float(*)(InputActionId)) &Input::GetActionAxis)
-        .def_static("get_action_vector2_by_id", (Vector2f(*)(InputActionId)) &Input::GetActionVector2)
-        .def_static("get_mouse_position", &Input::GetMousePosition)
-        .def_static("get_mouse_delta", &Input::GetMouseDelta)
-        .def_static("get_mouse_wheel", &Input::GetMouseWheel)
-        .def_static("is_gamepad_connected", &Input::IsGamepadConnected)
-        .def_static("is_gamepad_button_down", &Input::IsGamepadButtonDown)
-        .def_static("is_gamepad_button_pressed", &Input::IsGamepadButtonPressed)
-        .def_static("is_gamepad_button_released", &Input::IsGamepadButtonReleased)
-        .def_static("get_gamepad_axis", &Input::GetGamepadAxis)
-        .def_static("begin_rebind_session", &Input::BeginRebindSession)
-        .def_static("cancel_rebind_session", &Input::CancelRebindSession)
-        .def_static("is_rebind_session_active", &Input::IsRebindSessionActive)
-        .def_static("set_binding_override",
+        .def_static("findActionId", (InputActionId(*)(StringView, StringView)) &Input::FindActionId)
+        .def_static("findActionIdQualified", (InputActionId(*)(StringView)) &Input::FindActionId)
+        .def_static("isActionDown", (Bool(*)(StringView)) &Input::IsActionDown)
+        .def_static("wasActionPressed", (Bool(*)(StringView)) &Input::WasActionPressed)
+        .def_static("wasActionReleased", (Bool(*)(StringView)) &Input::WasActionReleased)
+        .def_static("getActionAxis", (Float(*)(StringView)) &Input::GetActionAxis)
+        .def_static("getActionVector2", (Vector2f(*)(StringView)) &Input::GetActionVector2)
+        .def_static("isActionDownById", (Bool(*)(InputActionId)) &Input::IsActionDown)
+        .def_static("wasActionPressedById", (Bool(*)(InputActionId)) &Input::WasActionPressed)
+        .def_static("wasActionReleasedById", (Bool(*)(InputActionId)) &Input::WasActionReleased)
+        .def_static("getActionAxisById", (Float(*)(InputActionId)) &Input::GetActionAxis)
+        .def_static("getActionVector2ById", (Vector2f(*)(InputActionId)) &Input::GetActionVector2)
+        .def_static("getMousePosition", &Input::GetMousePosition)
+        .def_static("getMouseDelta", &Input::GetMouseDelta)
+        .def_static("getMouseWheel", &Input::GetMouseWheel)
+        .def_static("isGamepadConnected", &Input::IsGamepadConnected)
+        .def_static("isGamepadButtonDown", &Input::IsGamepadButtonDown)
+        .def_static("isGamepadButtonPressed", &Input::IsGamepadButtonPressed)
+        .def_static("isGamepadButtonReleased", &Input::IsGamepadButtonReleased)
+        .def_static("getGamepadAxis", &Input::GetGamepadAxis)
+        .def_static("beginRebindSession", &Input::BeginRebindSession)
+        .def_static("cancelRebindSession", &Input::CancelRebindSession)
+        .def_static("isRebindSessionActive", &Input::IsRebindSessionActive)
+        .def_static("setBindingOverride",
                     [](StringView map_name, StringView action_name, Size_t binding_index, const std::string& binding_json) {
                         try {
                             return Input::SetBindingOverride(map_name, action_name, binding_index,
@@ -547,14 +682,15 @@ void RegisterCore(py::module_& m) {
                             return false;
                         }
                     })
-        .def_static("clear_binding_override", &Input::ClearBindingOverride)
+        .def_static("clearBindingOverride", &Input::ClearBindingOverride)
         .def_static("subscribe", [](const String& action_name, InputActionPhase phase, py::function callback) {
             return SubscribeInputByName(action_name, phase, std::move(callback));
-        }, py::arg("action_name"), py::arg("phase"), py::arg("callback"))
-        .def_static("subscribe_by_id", [](InputActionId action_id, InputActionPhase phase, py::function callback) {
+        }, py::arg("actionName"), py::arg("phase"), py::arg("callback"))
+        .def_static("subscribeById", [](InputActionId action_id, InputActionPhase phase, py::function callback) {
             return SubscribeInputById(action_id, phase, std::move(callback));
-        }, py::arg("action_id"), py::arg("phase"), py::arg("callback"))
-        .def_static("unsubscribe", &UnsubscribeInput);
+        }, py::arg("actionId"), py::arg("phase"), py::arg("callback"))
+        .def_static("unsubscribe", &UnsubscribeInput)
+        .def_static("isValid", []() { return true; });
 }
 
 } // namespace dodoe::py_bindings

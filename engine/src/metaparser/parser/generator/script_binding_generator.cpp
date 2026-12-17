@@ -47,6 +47,22 @@ namespace Generator
             return result;
         }
 
+        static std::string snakeToCamel(const std::string& snake)
+        {
+            std::string result;
+            bool upper = false;
+            for (char c : snake) {
+                if (c == '_') {
+                    upper = true;
+                    continue;
+                }
+                result += upper ? static_cast<char>(toupper(c)) : c;
+                upper = false;
+            }
+            if (!result.empty()) result.front() = static_cast<char>(tolower(result.front()));
+            return result;
+        }
+
         static std::string resolveCsType(const std::string& cppType, std::string& outCppType)
         {
             std::string t = cppType;
@@ -605,6 +621,7 @@ namespace Generator
                 // NativeComponents.generated.cs — proxy class fields
                 Mustache::data fd;
                 fd.set("field_name", info.field_name);
+                fd.set("field_name_py", snakeToCamel(info.field_name));
                 fd.set("field_name_cs", info.field_name_cs);
                 fd.set("field_type_cs", info.field_type_cs);
                 fd.set("py_property", class_temp->getClassName() == "TransformComponent");

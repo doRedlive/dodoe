@@ -6,16 +6,19 @@
 #include "script_glue.h"
 #include "script_runtime.h"
 #include "lua/lua_script_extension.h"
+#include "python/python_script_extension.h"
 
 namespace dodoe {
 
     ScriptSystem::~ScriptSystem() = default;
 
-    Bool ScriptSystem::Execute(const FsPath& path) {
-        if (m_tool_interp) {
-            return m_tool_interp->Execute(path);
+    Bool ScriptSystem::executePythonFile(const FsPath& path) {
+        if (ScriptExtensionHandle* extension = findExtensionHandle<PythonScriptExtension>()) {
+            if (extension->isEnabled()) {
+                return extension->as<PythonScriptExtension>()->executeFile(path);
+            }
         }
-        DO_ERROR("ScriptSystem::Execute: ToolInterpreter not available for '{}'", path.string());
+        DO_ERROR("ScriptSystem::executePythonFile: Python extension is not available for '{}'", path.string());
         return false;
     }
 
@@ -193,10 +196,11 @@ namespace dodoe {
         }
 #endif
 
-        m_tool_interp = create_scope<ToolInterpreter>();
-        if (m_tool_interp) {
-            m_tool_interp->Initialize();
+#if defined(DODOE_PYTHON_ENABLED)
+        if (!registerExtension<PythonScriptExtension>()) {
+            DO_ERROR("Python extension initialization failed; C# scripting remains available");
         }
+#endif
 
         return true;
     }
@@ -208,11 +212,6 @@ namespace dodoe {
         }
         while (!m_extensions.empty()) {
             unregisterOwnedExtension(m_extensions.back().get());
-        }
-
-        if (m_tool_interp) {
-            m_tool_interp->Shutdown();
-            m_tool_interp.reset();
         }
 
         ScriptGlue::Shutdown();

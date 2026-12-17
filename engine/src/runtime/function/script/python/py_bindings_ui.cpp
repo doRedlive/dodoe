@@ -140,10 +140,10 @@ void RegisterUI(py::module_& m) {
         .def_property("size",
             [](UIElement& e) { return e.getSize(); },
             [](UIElement& e, const Vector2f& v) { e.setSize(v); })
-        .def_property("anchor_min",
+        .def_property("anchorMin",
             [](UIElement& e) { return e.getAnchorMin(); },
             [](UIElement& e, const Vector2f& v) { e.setAnchor(v, e.getAnchorMax()); })
-        .def_property("anchor_max",
+        .def_property("anchorMax",
             [](UIElement& e) { return e.getAnchorMax(); },
             [](UIElement& e, const Vector2f& v) { e.setAnchor(e.getAnchorMin(), v); })
         .def_property("pivot",
@@ -167,29 +167,29 @@ void RegisterUI(py::module_& m) {
             }
             return result;
         })
-        .def("find_child_by_id", &UIElement::findChildById, py::return_value_policy::reference)
-        .def("get_screen_position", &UIElement::getScreenPosition)
-        .def("get_layout_size", &UIElement::getLayoutSize)
-        .def("get_screen_rect", &UIElement::getScreenRect)
-        .def("hit_test", &UIElement::hitTest)
-        .def("invalidate_layout", &UIElement::invalidateLayout, py::arg("propagate") = true)
-        .def("ensure_layout", &UIElement::ensureLayout);
+        .def("findChildById", &UIElement::findChildById, py::return_value_policy::reference)
+        .def("getScreenPosition", &UIElement::getScreenPosition)
+        .def("getLayoutSize", &UIElement::getLayoutSize)
+        .def("getScreenRect", &UIElement::getScreenRect)
+        .def("hitTest", &UIElement::hitTest)
+        .def("invalidateLayout", &UIElement::invalidateLayout, py::arg("propagate") = true)
+        .def("ensureLayout", &UIElement::ensureLayout);
 
     py::class_<UIInteractive, UIElement>(m, "UIInteractive")
         .def_property("interactable",
             [](UIInteractive& e) { return e.isInteractable(); },
             [](UIInteractive& e, Bool v) { e.setInteractable(v); })
-        .def_property("raycast_target",
+        .def_property("raycastTarget",
             [](UIInteractive& e) { return e.isRaycastTarget(); },
             [](UIInteractive& e, Bool v) { e.setRaycastTarget(v); })
-        .def_property_readonly("is_hovered", &UIInteractive::isHovered)
-        .def_property_readonly("is_pressed", &UIInteractive::isPressed)
-        .def("poll_clicked", &UIInteractive::pollClicked)
-        .def("poll_entered", &UIInteractive::pollEntered)
-        .def("poll_exited", &UIInteractive::pollExited)
-        .def_readwrite("on_click", &UIInteractive::on_click)
-        .def_readwrite("on_hover_enter", &UIInteractive::on_hover_enter)
-        .def_readwrite("on_hover_leave", &UIInteractive::on_hover_leave);
+        .def_property_readonly("isHovered", &UIInteractive::isHovered)
+        .def_property_readonly("isPressed", &UIInteractive::isPressed)
+        .def("pollClicked", &UIInteractive::pollClicked)
+        .def("pollEntered", &UIInteractive::pollEntered)
+        .def("pollExited", &UIInteractive::pollExited)
+        .def_readwrite("onClick", &UIInteractive::on_click)
+        .def_readwrite("onHoverEnter", &UIInteractive::on_hover_enter)
+        .def_readwrite("onHoverLeave", &UIInteractive::on_hover_leave);
 
     py::class_<UIWidget, UIInteractive>(m, "UIWidget")
         .def_property("color",
@@ -200,52 +200,52 @@ void RegisterUI(py::module_& m) {
             [](UIWidget& e, Float v) { e.setAlpha(v); });
 
     py::class_<UILabel, UIWidget>(m, "UILabel")
-        .def("set_text", &UILabel::setText)
+        .def("setText", &UILabel::setText)
         .def_property("text",
             [](UILabel& l) { return l.getText(); },
             [](UILabel& l, const String& v) { l.setText(v); })
-        .def("set_font_size", &UILabel::setFontSize)
-        .def_property("font_size",
+        .def("setFontSize", &UILabel::setFontSize)
+        .def_property("fontSize",
             [](UILabel& l) { return l.getFontSize(); },
             [](UILabel& l, Int v) { l.setFontSize(v); })
-        .def("set_text_alignment", &UILabel::setTextAlignment)
-        .def("set_line_spacing", &UILabel::setLineSpacing);
+        .def("setTextAlignment", &UILabel::setTextAlignment)
+        .def("setLineSpacing", &UILabel::setLineSpacing);
 
     py::class_<UIImage, UIWidget>(m, "UIImage")
-        .def("set_texture", &UIImage::setTexture)
-        .def("set_preserve_aspect", &UIImage::setPreserveAspect)
-        .def("set_flipped", &UIImage::setFlipped)
-        .def_property("flip_h",
+        .def("setTexture", &UIImage::setTexture)
+        .def("setPreserveAspect", &UIImage::setPreserveAspect)
+        .def("setFlipped", &UIImage::setFlipped)
+        .def_property("flipH",
             [](UIImage& i) { return i.isFlippedH(); },
             [](UIImage& i, Bool v) { i.setFlippedH(v); })
-        .def_property("flip_v",
+        .def_property("flipV",
             [](UIImage& i) { return i.isFlippedV(); },
             [](UIImage& i, Bool v) { i.setFlippedV(v); })
-        .def_property("preserve_aspect",
+        .def_property("preserveAspect",
             [](UIImage& i) { return i.isPreserveAspect(); },
             [](UIImage& i, Bool v) { i.setPreserveAspect(v); })
-        .def("set_fill_method", &UIImage::setFillMethod)
-        .def("set_uv_rect", &UIImage::setUVRect);
+        .def("setFillMethod", &UIImage::setFillMethod)
+        .def("setUVRect", &UIImage::setUVRect);
 
     py::class_<UIButton, UIInteractive>(m, "UIButton")
-        .def("set_label", &UIButton::setLabel)
+        .def("setLabel", &UIButton::setLabel)
         .def_property("label",
             [](UIButton& b) { return b.getLabel(); },
             [](UIButton& b, const String& v) { b.setLabel(v); })
-        .def("set_preset", &UIButton::setPreset);
+        .def("setPreset", &UIButton::setPreset);
 
     py::class_<UIPanel, UIElement>(m, "UIPanel")
-        .def("set_background_color", &UIPanel::setBackgroundColor)
-        .def_property("background_color",
+        .def("setBackgroundColor", &UIPanel::setBackgroundColor)
+        .def_property("backgroundColor",
             [](UIPanel& p) { return p.getBackgroundColor(); },
             [](UIPanel& p, const Color& v) { p.setBackgroundColor(v); })
-        .def("set_background_image", [](UIPanel& panel, py::object texture, const Rect& uv) {
+        .def("setBackgroundImage", [](UIPanel& panel, py::object texture, const Rect& uv) {
             Texture2D* texture_ptr = texture.is_none() ? nullptr : texture.cast<Texture2D*>();
             panel.setBackgroundImage(texture_ptr, uv);
         }, py::arg("texture"), py::arg("uv") = Rect(0.0f, 0.0f, 1.0f, 1.0f))
-        .def("set_nine_slice", &UIPanel::setNineSlice)
-        .def("set_clip_children", &UIPanel::setClipChildren)
-        .def_property("clip_children",
+        .def("setNineSlice", &UIPanel::setNineSlice)
+        .def("setClipChildren", &UIPanel::setClipChildren)
+        .def_property("clipChildren",
             [](UIPanel& p) { return p.isClipChildrenEnabled(); },
             [](UIPanel& p, Bool v) { p.setClipChildren(v); });
 
@@ -253,28 +253,28 @@ void RegisterUI(py::module_& m) {
         .def_property("direction",
             &UIStackLayout::getDirection,
             [](UIStackLayout& l, LayoutDirection v) { l.setDirection(v); })
-        .def("set_spacing", &UIStackLayout::setSpacing)
-        .def("set_child_alignment", &UIStackLayout::setChildAlignment);
+        .def("setSpacing", &UIStackLayout::setSpacing)
+        .def("setChildAlignment", &UIStackLayout::setChildAlignment);
 
     py::class_<UIGridLayout, UIElement>(m, "UIGridLayout")
-        .def("set_columns", &UIGridLayout::setColumns)
-        .def("set_spacing", &UIGridLayout::setSpacing)
-        .def("set_cell_size", &UIGridLayout::setCellSize);
+        .def("setColumns", &UIGridLayout::setColumns)
+        .def("setSpacing", &UIGridLayout::setSpacing)
+        .def("setCellSize", &UIGridLayout::setCellSize);
 
-    m.def("ui_load_layout", [](const String& filePath) -> Bool {
+    m.def("loadUILayout", [](const String& filePath) -> Bool {
             auto* ui = GetUI();
             return ui ? ui->loadLayout(filePath) : false;
         },
-        py::arg("file_path"),
+        py::arg("filePath"),
         "Load a .doui layout file");
 
-    m.def("ui_clear_all", []() {
+    m.def("clearUI", []() {
             auto* ui = GetUI();
             if (ui) ui->clearAll();
         },
         "Clear all UI");
 
-    m.def("ui_find_button", [](const String& id) -> UIButton* {
+    m.def("findUIButton", [](const String& id) -> UIButton* {
             auto* ui = GetUI();
             if (!ui) return nullptr;
             auto* elem = ui->findElementById(id);
@@ -284,7 +284,7 @@ void RegisterUI(py::module_& m) {
         py::return_value_policy::reference,
         "Find a button by id");
 
-    m.def("ui_find_label", [](const String& id) -> UILabel* {
+    m.def("findUILabel", [](const String& id) -> UILabel* {
             auto* ui = GetUI();
             if (!ui) return nullptr;
             auto* elem = ui->findElementById(id);
@@ -294,7 +294,7 @@ void RegisterUI(py::module_& m) {
         py::return_value_policy::reference,
         "Find a label by id");
 
-    m.def("ui_find_image", [](const String& id) -> UIImage* {
+    m.def("findUIImage", [](const String& id) -> UIImage* {
             auto* ui = GetUI();
             if (!ui) return nullptr;
             auto* elem = ui->findElementById(id);
@@ -304,7 +304,7 @@ void RegisterUI(py::module_& m) {
         py::return_value_policy::reference,
         "Find an image by id");
 
-    m.def("ui_find_panel", [](const String& id) -> UIPanel* {
+    m.def("findUIPanel", [](const String& id) -> UIPanel* {
             auto* ui = GetUI();
             if (!ui) return nullptr;
             auto* elem = ui->findElementById(id);
@@ -314,7 +314,7 @@ void RegisterUI(py::module_& m) {
         py::return_value_policy::reference,
         "Find a panel by id");
 
-    m.def("ui_find_element", [](const String& id) -> UIElement* {
+    m.def("findUIElement", [](const String& id) -> UIElement* {
             auto* ui = GetUI();
             return ui ? ui->findElementById(id) : nullptr;
         },
@@ -322,32 +322,32 @@ void RegisterUI(py::module_& m) {
         py::return_value_policy::reference,
         "Find a UI element by id");
 
-    m.def("ui_create_element", [](const String& type, const String& id, const String& parent_id) -> UIElement* {
+    m.def("createUIElement", [](const String& type, const String& id, const String& parent_id) -> UIElement* {
             auto* ui = GetUI();
             return ui ? ui->createElement(type, id, parent_id) : nullptr;
         },
         py::arg("type"),
         py::arg("id"),
-        py::arg("parent_id") = "",
+        py::arg("parentId") = "",
         py::return_value_policy::reference,
         "Create a UI element and add to parent");
 
-    m.def("ui_remove_element", [](const String& id) {
+    m.def("removeUIElement", [](const String& id) {
             auto* ui = GetUI();
             return ui ? ui->removeElement(id) : false;
         }, py::arg("id"));
 
-    m.def("ui_root", []() -> UIElement* {
+    m.def("getUIRoot", []() -> UIElement* {
             auto* ui = GetUI();
             return ui ? ui->getRoot() : nullptr;
         }, py::return_value_policy::reference);
 
     py::module_ document = m.def_submodule("UIDocument");
-    document.def("load_layout", [](const String& file_path) {
+    document.def("loadLayout", [](const String& file_path) {
         auto* ui = GetUI();
         return ui ? ui->loadLayout(file_path) : false;
-    }, py::arg("file_path"));
-    document.def("clear_all", []() {
+    }, py::arg("filePath"));
+    document.def("clearAll", []() {
         auto* ui = GetUI();
         if (ui) ui->clearAll();
     });
@@ -355,31 +355,31 @@ void RegisterUI(py::module_& m) {
         auto* ui = GetUI();
         return ui ? ui->findElementById(id) : nullptr;
     }, py::arg("id"), py::return_value_policy::reference);
-    document.def("find_button", [](const String& id) -> UIButton* {
+    document.def("findButton", [](const String& id) -> UIButton* {
         auto* ui = GetUI();
         if (!ui) return nullptr;
         return dynamic_cast<UIButton*>(ui->findElementById(id));
     }, py::arg("id"), py::return_value_policy::reference);
-    document.def("find_label", [](const String& id) -> UILabel* {
+    document.def("findLabel", [](const String& id) -> UILabel* {
         auto* ui = GetUI();
         if (!ui) return nullptr;
         return dynamic_cast<UILabel*>(ui->findElementById(id));
     }, py::arg("id"), py::return_value_policy::reference);
-    document.def("find_image", [](const String& id) -> UIImage* {
+    document.def("findImage", [](const String& id) -> UIImage* {
         auto* ui = GetUI();
         if (!ui) return nullptr;
         return dynamic_cast<UIImage*>(ui->findElementById(id));
     }, py::arg("id"), py::return_value_policy::reference);
-    document.def("find_panel", [](const String& id) -> UIPanel* {
+    document.def("findPanel", [](const String& id) -> UIPanel* {
         auto* ui = GetUI();
         if (!ui) return nullptr;
         return dynamic_cast<UIPanel*>(ui->findElementById(id));
     }, py::arg("id"), py::return_value_policy::reference);
-    document.def("create_element", [](const String& type, const String& id, const String& parent_id) -> UIElement* {
+    document.def("createElement", [](const String& type, const String& id, const String& parent_id) -> UIElement* {
         auto* ui = GetUI();
         return ui ? ui->createElement(type, id, parent_id) : nullptr;
-    }, py::arg("type"), py::arg("id"), py::arg("parent_id") = String(), py::return_value_policy::reference);
-    document.def("remove_element", [](const String& id) {
+    }, py::arg("type"), py::arg("id"), py::arg("parentId") = String(), py::return_value_policy::reference);
+    document.def("removeElement", [](const String& id) {
         auto* ui = GetUI();
         return ui ? ui->removeElement(id) : false;
     }, py::arg("id"));

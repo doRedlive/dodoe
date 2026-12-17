@@ -1,10 +1,10 @@
 #ifdef DODOE_PYTHON_ENABLED
 
-#include "runtime/function/script/tooling/py_bindings.h"
+#include "runtime/function/script/python/py_bindings.h"
 
 #include "runtime/function/world/components.h"
 #include "runtime/function/world/entity.h"
-#include "runtime/function/script/tooling/py_bindings_custom.h"
+#include "runtime/function/script/python/py_bindings_custom.h"
 
 namespace dodoe::py_bindings {
 
@@ -15,9 +15,9 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 {{#field_defines}}
 {{#py_bindable}}
-{{#py_property}}        .def_property("{{field_name}}", &{{class_name}}::{{getter_name}}, &{{class_name}}::{{setter_name}})
+{{#py_property}}        .def_property("{{field_name_py}}", &{{class_name}}::{{getter_name}}, &{{class_name}}::{{setter_name}})
 {{/py_property}}
-{{^py_property}}        .def_readwrite("{{field_name}}", &{{class_name}}::{{field_name}})
+{{^py_property}}        .def_readwrite("{{field_name_py}}", &{{class_name}}::{{field_name}})
 {{/py_property}}
 {{/py_bindable}}
 {{/field_defines}}

@@ -107,58 +107,58 @@ namespace dodoe::py_bindings {
             .def_property_readonly("fraction", [](const RaycastHit2D& hit) { return hit.fraction; });
 
         py::class_<Collision2DEvent>(m, "Collision2DEvent")
-            .def_property_readonly("entity_a", [](const Collision2DEvent& event) -> py::object {
+            .def_property_readonly("entityA", [](const Collision2DEvent& event) -> py::object {
                 Entity entity = EntityFromPhysicsKey(ActiveScene(), event.entity_a);
                 if (!entity.valid()) return py::none();
                 return py::cast(entity);
             })
-            .def_property_readonly("entity_b", [](const Collision2DEvent& event) -> py::object {
+            .def_property_readonly("entityB", [](const Collision2DEvent& event) -> py::object {
                 Entity entity = EntityFromPhysicsKey(ActiveScene(), event.entity_b);
                 if (!entity.valid()) return py::none();
                 return py::cast(entity);
             })
-            .def_property_readonly("uuid_a", [](const Collision2DEvent& event) -> UInt64 {
+            .def_property_readonly("uuidA", [](const Collision2DEvent& event) -> UInt64 {
                 Entity entity = EntityFromPhysicsKey(ActiveScene(), event.entity_a);
                 return entity.valid() ? static_cast<UInt64>(entity.uuid()) : 0;
             })
-            .def_property_readonly("uuid_b", [](const Collision2DEvent& event) -> UInt64 {
+            .def_property_readonly("uuidB", [](const Collision2DEvent& event) -> UInt64 {
                 Entity entity = EntityFromPhysicsKey(ActiveScene(), event.entity_b);
                 return entity.valid() ? static_cast<UInt64>(entity.uuid()) : 0;
             })
             .def_property_readonly("point", [](const Collision2DEvent& event) { return event.point; })
             .def_property_readonly("normal", [](const Collision2DEvent& event) { return event.normal; })
-            .def_property_readonly("relative_speed", [](const Collision2DEvent& event) { return event.relative_speed; })
-            .def_property_readonly("is_sensor", [](const Collision2DEvent& event) { return event.is_sensor; })
+            .def_property_readonly("relativeSpeed", [](const Collision2DEvent& event) { return event.relative_speed; })
+            .def_property_readonly("isSensor", [](const Collision2DEvent& event) { return event.is_sensor; })
             .def_property_readonly("phase", [](const Collision2DEvent& event) { return event.phase; });
 
         py::class_<ColliderDistance2D>(m, "ColliderDistance2D")
-            .def_property_readonly("point_a", [](const ColliderDistance2D& value) { return value.point_a; })
-            .def_property_readonly("point_b", [](const ColliderDistance2D& value) { return value.point_b; })
+            .def_property_readonly("pointA", [](const ColliderDistance2D& value) { return value.point_a; })
+            .def_property_readonly("pointB", [](const ColliderDistance2D& value) { return value.point_b; })
             .def_property_readonly("normal", [](const ColliderDistance2D& value) { return value.normal; })
             .def_property_readonly("distance", [](const ColliderDistance2D& value) { return value.distance; })
-            .def_property_readonly("is_valid", [](const ColliderDistance2D& value) { return value.is_valid; })
-            .def_property_readonly("is_overlapped", &ColliderDistance2D::is_overlapped);
+            .def_property_readonly("isValid", [](const ColliderDistance2D& value) { return value.is_valid; })
+            .def_property_readonly("isOverlapped", &ColliderDistance2D::is_overlapped);
 
         py::module_ physics = m.def_submodule("Physics2D");
         physics.def("raycast", [](const Vector2f& origin, const Vector2f& direction, float distance, UInt32 layer_mask) {
             return FirstHitToPython(RunRaycast(origin, direction, distance, layer_mask));
-        }, py::arg("origin"), py::arg("direction"), py::arg("max_distance"),
-           py::arg("layer_mask") = static_cast<UInt32>(0xFFFFFFFFu));
-        physics.def("raycast_all", [](const Vector2f& origin, const Vector2f& direction, float distance, UInt32 layer_mask) {
+        }, py::arg("origin"), py::arg("direction"), py::arg("maxDistance"),
+           py::arg("layerMask") = static_cast<UInt32>(0xFFFFFFFFu));
+        physics.def("raycastAll", [](const Vector2f& origin, const Vector2f& direction, float distance, UInt32 layer_mask) {
             return HitsToPython(RunRaycast(origin, direction, distance, layer_mask));
-        }, py::arg("origin"), py::arg("direction"), py::arg("max_distance"),
-           py::arg("layer_mask") = static_cast<UInt32>(0xFFFFFFFFu));
-        physics.def("box_cast", [](const Vector2f& center, const Vector2f& size, float angle,
+        }, py::arg("origin"), py::arg("direction"), py::arg("maxDistance"),
+           py::arg("layerMask") = static_cast<UInt32>(0xFFFFFFFFu));
+        physics.def("boxCast", [](const Vector2f& center, const Vector2f& size, float angle,
                                    const Vector2f& direction, float distance, UInt32 layer_mask) {
             return FirstHitToPython(RunBoxCast(center, size, angle, direction, distance, layer_mask));
         }, py::arg("center"), py::arg("size"), py::arg("angle"), py::arg("direction"),
-           py::arg("max_distance"), py::arg("layer_mask") = static_cast<UInt32>(0xFFFFFFFFu));
-        physics.def("box_cast_all", [](const Vector2f& center, const Vector2f& size, float angle,
+           py::arg("maxDistance"), py::arg("layerMask") = static_cast<UInt32>(0xFFFFFFFFu));
+        physics.def("boxCastAll", [](const Vector2f& center, const Vector2f& size, float angle,
                                        const Vector2f& direction, float distance, UInt32 layer_mask) {
             return HitsToPython(RunBoxCast(center, size, angle, direction, distance, layer_mask));
         }, py::arg("center"), py::arg("size"), py::arg("angle"), py::arg("direction"),
-           py::arg("max_distance"), py::arg("layer_mask") = static_cast<UInt32>(0xFFFFFFFFu));
-        physics.def("overlap_aabb", [](const Vector2f& center, const Vector2f& half_size, UInt32 layer_mask) {
+           py::arg("maxDistance"), py::arg("layerMask") = static_cast<UInt32>(0xFFFFFFFFu));
+        physics.def("overlapAABB", [](const Vector2f& center, const Vector2f& half_size, UInt32 layer_mask) {
             DynamicArray<UInt32> entities;
             Scene* scene = ActiveScene();
             Physics2DRunSystem* physics_system = ActivePhysics2D();
@@ -167,16 +167,16 @@ namespace dodoe::py_bindings {
                                             Query2DFilter{1u, layer_mask}, entities);
             }
             return EntitiesToPython(entities);
-        }, py::arg("center"), py::arg("half_size"),
-           py::arg("layer_mask") = static_cast<UInt32>(0xFFFFFFFFu));
-        physics.def("ignore_collision", [](Entity a, Entity b, Bool ignore) {
+        }, py::arg("center"), py::arg("halfSize"),
+           py::arg("layerMask") = static_cast<UInt32>(0xFFFFFFFFu));
+        physics.def("ignoreCollision", [](Entity a, Entity b, Bool ignore) {
             Scene* scene = ActiveScene();
             Physics2DRunSystem* physics_system = ActivePhysics2D();
             if (scene && physics_system && a.valid() && b.valid()) {
                 physics_system->ignoreCollision(scene->registry(), a, b, ignore);
             }
         }, py::arg("a"), py::arg("b"), py::arg("ignore") = true);
-        physics.def("get_collider_contacts", [](Entity entity) {
+        physics.def("getColliderContacts", [](Entity entity) {
             DynamicArray<UInt32> entities;
             Scene* scene = ActiveScene();
             Physics2DRunSystem* physics_system = ActivePhysics2D();
@@ -185,7 +185,7 @@ namespace dodoe::py_bindings {
             }
             return EntitiesToPython(entities);
         });
-        physics.def("collider_distance", [](Entity a, Entity b) {
+        physics.def("calculateColliderDistance", [](Entity a, Entity b) {
             ColliderDistance2D result;
             Scene* scene = ActiveScene();
             Physics2DRunSystem* physics_system = ActivePhysics2D();
@@ -203,7 +203,7 @@ namespace dodoe::py_bindings {
             result.is_valid = true;
             return result;
         });
-        physics.def("poll_events", []() {
+        physics.def("pollEvents", []() {
             py::list result;
             Scene* scene = ActiveScene();
             Physics2DRunSystem* physics_system = ActivePhysics2D();

@@ -7,11 +7,11 @@
 #include "script_engine.h"
 #include "script_extension.h"
 #include "script_runtime.h"
-#include "tooling/tool_interpreter.h"
 
 namespace dodoe {
 
     class LuaScriptExtension;
+    class PythonScriptExtension;
 
     struct ScriptSystemCreateInfo {
 
@@ -21,7 +21,6 @@ namespace dodoe {
         friend class Managed<ScriptSystem, ScriptSystemCreateInfo>;
         Scope<ScriptEngine> m_script_engine;
         Scope<ScriptRuntime> m_script_runtime;
-        Scope<ToolInterpreter> m_tool_interp;
         DynamicArray<Scope<ScriptExtensionHandle>> m_extensions;
         Bool m_runtime_started{false};
 
@@ -67,7 +66,7 @@ namespace dodoe {
         bool DODOE_API listToolActions(DynamicArray<String>& out_actions);
         bool DODOE_API invokeToolAction(const String& action_name, String& out_error);
 
-        [[nodiscard]] Bool DODOE_API Execute(const FsPath& path);
+        [[nodiscard]] Bool DODOE_API executePythonFile(const FsPath& path);
         [[nodiscard]] Bool DODOE_API executeLuaFile(const FsPath& path);
 
     private:

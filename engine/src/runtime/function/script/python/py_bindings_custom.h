@@ -68,14 +68,14 @@ namespace dodoe::py_bindings {
         cls.def("play", [](AnimatorComponent& self, const String& state_name) { self.play_request = state_name; })
             .def("stop", [](AnimatorComponent& self) { self.stop_requested = true; })
             .def("resume", [](AnimatorComponent& self) { self.resume_requested = true; })
-            .def("set_float", [](AnimatorComponent& self, const String& name, const Float value) { self.parameters[name] = value; })
-            .def("set_int", [](AnimatorComponent& self, const String& name, const Int32 value) { self.parameters[name] = static_cast<Float>(value); })
-            .def("set_bool", [](AnimatorComponent& self, const String& name, const Bool value) { self.parameters[name] = value ? 1.0f : 0.0f; })
-            .def("set_trigger", [](AnimatorComponent& self, const String& name) { self.parameters[name] = 1.0f; })
-            .def("reset_trigger", [](AnimatorComponent& self, const String& name) { self.parameters[name] = 0.0f; })
-            .def("get_float", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() ? it->second : 0.0f; })
-            .def("get_int", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() ? static_cast<Int32>(it->second) : 0; })
-            .def("get_bool", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() && it->second != 0.0f; });
+            .def("setFloat", [](AnimatorComponent& self, const String& name, const Float value) { self.parameters[name] = value; })
+            .def("setInt", [](AnimatorComponent& self, const String& name, const Int32 value) { self.parameters[name] = static_cast<Float>(value); })
+            .def("setBool", [](AnimatorComponent& self, const String& name, const Bool value) { self.parameters[name] = value ? 1.0f : 0.0f; })
+            .def("setTrigger", [](AnimatorComponent& self, const String& name) { self.parameters[name] = 1.0f; })
+            .def("resetTrigger", [](AnimatorComponent& self, const String& name) { self.parameters[name] = 0.0f; })
+            .def("getFloat", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() ? it->second : 0.0f; })
+            .def("getInt", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() ? static_cast<Int32>(it->second) : 0; })
+            .def("getBool", [](const AnimatorComponent& self, const String& name) { const auto it = self.parameters.find(name); return it != self.parameters.end() && it->second != 0.0f; });
     }
 
     inline void CustomizeComponentBinding(py::class_<AudioSourceComponent>& cls) {
@@ -84,7 +84,7 @@ namespace dodoe::py_bindings {
             .def("stop", &AudioSourceComponent::stop)
             .def("pause", &AudioSourceComponent::pause)
             .def("unpause", &AudioSourceComponent::unPause)
-            .def_property_readonly("is_playing", &AudioSourceComponent::isPlaying);
+            .def_property_readonly("isPlaying", &AudioSourceComponent::isPlaying);
     }
 
     inline void CustomizeComponentBinding(py::class_<SpriteRendererComponent>& cls) {
@@ -108,12 +108,12 @@ namespace dodoe::py_bindings {
     }
 
     inline void CustomizeComponentBinding(py::class_<HierarchyComponent>& cls) {
-        BindUuidProperty(cls, "parent_uuid", &HierarchyComponent::parent_uuid);
+        BindUuidProperty(cls, "parentUuid", &HierarchyComponent::parent_uuid);
     }
 
     template <typename JointT>
     inline void BindJointTarget(py::class_<JointT>& cls) {
-        BindUuidProperty(cls, "target_entity", &JointT::target_entity);
+        BindUuidProperty(cls, "targetEntity", &JointT::target_entity);
     }
 
     inline void CustomizeComponentBinding(py::class_<DistanceJoint2DComponent>& cls) { BindJointTarget(cls); }
@@ -123,8 +123,8 @@ namespace dodoe::py_bindings {
     inline void CustomizeComponentBinding(py::class_<WheelJoint2DComponent>& cls) { BindJointTarget(cls); }
 
     inline void CustomizeComponentBinding(py::class_<TileLayerComponent>& cls) {
-        cls.def("get_tile", &TileLayerComponent::getTile)
-            .def("set_tile", &TileLayerComponent::setTile)
+        cls.def("getTile", &TileLayerComponent::getTile)
+            .def("setTile", &TileLayerComponent::setTile)
             .def("resize", &TileLayerComponent::resize)
             .def_property("tiles",
                 [](const TileLayerComponent& self) {
