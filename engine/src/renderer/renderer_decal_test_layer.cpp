@@ -95,7 +95,7 @@ namespace cutie {
                 }
                 dodoe::Mesh* mesh = mesh_component.mesh.get();
                 if (!mesh && mesh_component.mesh.getObjectID().isValid()) {
-                    mesh = dodoe::ResourceManager::Self().loadObject<dodoe::Mesh>(mesh_component.mesh.getObjectID());
+                    mesh = dodoe::ResourceManager::Self().loadSync<dodoe::Mesh>(mesh_component.mesh.getObjectID());
                     if (mesh) {
                         mesh_component.mesh = dodoe::PPtr<dodoe::Mesh>(mesh);
                     }
@@ -199,7 +199,7 @@ namespace cutie {
             DO_WARN("Renderer spray input map is already registered");
         }
 
-        m_decal_texture = dodoe::ResourceManager::Self().loadObjectByPath<dodoe::Texture2D>(
+        m_decal_texture = dodoe::ResourceManager::Self().loadSyncByPath<dodoe::Texture2D>(
             dodoe::FileID("Textures/grm.jpg"));
         if (!m_decal_texture) {
             DO_ERROR("Renderer decal test could not load engine/res/pictures/grm.jpg");

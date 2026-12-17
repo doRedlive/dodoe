@@ -3,8 +3,18 @@
 #include "cubemap_asset.h"
 
 #include "runtime/core/meta/serializer/serializer.h"
+#include "runtime/core/project/project.h"
+#include "runtime/resource/file/file_system.h"
 
 namespace dodoe {
+
+    FsPath CubemapAsset::ResolveFacePath(const String& path) {
+        const FsPath source_path(path);
+        if (source_path.is_absolute()) return source_path;
+        const FsPath project_path = Project::AssetDirectory() / source_path;
+        if (FileSystem::IsFileExists(project_path)) return project_path;
+        return FileSystem::RelativeToAbsolute(path, FileSystem::GetEngineResPath());
+    }
 
     Bool CubemapAsset::loadFromSource(const String& absolute_source_path) {
         std::ifstream file(absolute_source_path.c_str());

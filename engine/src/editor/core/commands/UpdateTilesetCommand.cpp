@@ -81,7 +81,7 @@ bool UpdateTilesetCommand::execute(EditorDocumentModel& model)
     const FsPath resolved = imagePath.is_absolute()
         ? imagePath
         : assetManager->getAssetDir() / imagePath;
-    auto* texture = resourceManager.loadObjectByPath<dodoe::Texture2D>(
+    auto* texture = resourceManager.loadSyncByPath<dodoe::Texture2D>(
         dodoe::FileID(dodoe::String(resolved.generic_string())));
     if (texture && texture->getWidth() > 0 && texture->getHeight() > 0) {
         const dodoe::UInt32 stepW = m_params.tile_width + m_params.spacing;

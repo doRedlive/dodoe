@@ -98,7 +98,7 @@ ObjectID EnsureSpriteSubObject(const String& absolutePath)
     ImportSettings settings;
     if (ImportSettingsIO::Load(FsPath(metaPath.string()), settings) &&
         settings.sprites.empty()) {
-        auto* texture = resourceManager.loadObjectByPath<Texture2D>(
+        auto* texture = resourceManager.loadSyncByPath<Texture2D>(
             FileID(String(absStr)));
         if (texture && texture->getWidth() > 0 && texture->getHeight() > 0) {
             SpriteMeta sprite;

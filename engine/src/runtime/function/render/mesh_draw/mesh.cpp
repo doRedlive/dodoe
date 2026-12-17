@@ -24,7 +24,10 @@ namespace dodoe {
     Mesh::~Mesh() = default;
 
     ObjectHandle Mesh::getSkeleton() const {
-        return ResourceManager::Self().findObject<Skeleton>(m_skeleton.getObjectID());
+        if (auto* skeleton = ResourceManager::Self().findLoaded<Skeleton>(m_skeleton.getObjectID())) {
+            return skeleton->getHandle();
+        }
+        return {};
     }
 
     Mesh* Mesh::Create(const ObjectID& ref, MeshAsset& asset) {
@@ -90,7 +93,7 @@ namespace dodoe {
 
             if (source_section.material_index < blob.material_paths.size()) {
                 const String& material_path = blob.material_paths[source_section.material_index];
-                if (Material* material = ResourceManager::Self().loadObjectByPath<Material>(FileID(material_path))) {
+                if (Material* material = ResourceManager::Self().loadSyncByPath<Material>(FileID(material_path))) {
                     section.material = material->getHandle();
                 } else {
                     DO_WARN("Mesh: material '{}' not loadable for section {}", material_path, section_index);

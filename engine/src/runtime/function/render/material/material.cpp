@@ -93,19 +93,23 @@ namespace dodoe {
     }
 
     ObjectHandle Material::getBaseColorTexture() const {
-        return ResourceManager::Self().findObject<Texture2D>(m_base_color_texture.getObjectID());
+        if (auto* texture = ResourceManager::Self().findLoaded<Texture2D>(m_base_color_texture.getObjectID())) return texture->getHandle();
+        return {};
     }
 
     ObjectHandle Material::getNormalTexture() const {
-        return ResourceManager::Self().findObject<Texture2D>(m_normal_texture.getObjectID());
+        if (auto* texture = ResourceManager::Self().findLoaded<Texture2D>(m_normal_texture.getObjectID())) return texture->getHandle();
+        return {};
     }
 
     ObjectHandle Material::getMetallicRoughnessTexture() const {
-        return ResourceManager::Self().findObject<Texture2D>(m_metallic_roughness_texture.getObjectID());
+        if (auto* texture = ResourceManager::Self().findLoaded<Texture2D>(m_metallic_roughness_texture.getObjectID())) return texture->getHandle();
+        return {};
     }
 
     ObjectHandle Material::getEmissiveTexture() const {
-        return ResourceManager::Self().findObject<Texture2D>(m_emissive_texture.getObjectID());
+        if (auto* texture = ResourceManager::Self().findLoaded<Texture2D>(m_emissive_texture.getObjectID())) return texture->getHandle();
+        return {};
     }
 
     Material* Material::Create(const ObjectID& id, const MaterialAsset& asset) {
@@ -134,7 +138,7 @@ namespace dodoe {
         };
         for (const PPtr<Texture2D>* texture_ref : texture_refs) {
             if (texture_ref->getObjectID().isValid()) {
-                (void)ResourceManager::Self().loadObject<Texture2D>(texture_ref->getObjectID());
+                (void)ResourceManager::Self().loadSync<Texture2D>(texture_ref->getObjectID());
             }
         }
         const InstanceID instance_id = raw->getInstanceID();

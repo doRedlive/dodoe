@@ -203,6 +203,8 @@ namespace dodoe {
     void SystemContext::finalizeModules() {
         DO_PROFILE_SCOPE_CATEGORY("SystemContext::finalizeModules", "shutdown");
 
+        if (m_render_system) m_render_system->stopRenderThread();
+
         if (m_world) {
             m_world->finalize();
         }
@@ -213,10 +215,6 @@ namespace dodoe {
         AudioSystem::Destroy(m_audio_system);
         m_layer_stack.clearLayers();
         InputManager::Destroy(m_input_manager);
-
-        if (m_render_system) {
-            m_render_system->stopRenderThread();
-        }
 
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
         if (DebugSwitches::IsImguiEnabled()) {
@@ -258,6 +256,7 @@ namespace dodoe {
         }
 
         if (m_world) { m_world->update(delta_time); }
+        ResourceManager::Self().processPendingResourceRequests();
         if (m_ui_manager) { m_ui_manager->update(delta_time); }
         if (m_audio_system) { m_audio_system->update(delta_time); }
     }

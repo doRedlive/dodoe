@@ -136,7 +136,7 @@ bool ImportTiledMapCommand::execute(EditorDocumentModel& model)
             const dodoe::ObjectID imageRef = assetManager->ensureImported(
                 dodoe::String(imageAbs.generic_string()));
             if (!imageRef.isValid()) continue;
-            auto* texture = resourceManager.loadObjectByPath<dodoe::Texture2D>(
+            auto* texture = resourceManager.loadSyncByPath<dodoe::Texture2D>(
                 dodoe::FileID(dodoe::String(imageAbs.generic_string())));
             if (!texture || texture->getWidth() <= 0 || texture->getHeight() <= 0) continue;
 
@@ -194,7 +194,7 @@ bool ImportTiledMapCommand::execute(EditorDocumentModel& model)
                 dodoe::String(tsxPath.generic_string()));
             if (!tilesetRef.isValid()) continue;
 
-            dodoe::Tileset* tileset = resourceManager.loadObject<dodoe::Tileset>(tilesetRef.asset_id, 0);
+            dodoe::Tileset* tileset = resourceManager.loadSync<dodoe::Tileset>(dodoe::ObjectID{tilesetRef.asset_id, 0});
             if (!tileset) continue;
             tileset->name = dodoe::String(tsName);
             tileset->first_gid = ts.first_gid;

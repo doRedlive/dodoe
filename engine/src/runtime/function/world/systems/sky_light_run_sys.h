@@ -20,7 +20,6 @@ namespace dodoe {
     private:
         bool syncSkyLight(Entity entity);
         void pruneRemoved(const UnorderedSet<UUID>& active);
-        bool loadCubemap(TextureCubemap* cubemap);
     };
 
 } // dodoe

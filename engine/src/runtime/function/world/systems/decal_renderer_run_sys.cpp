@@ -12,7 +12,8 @@ namespace dodoe {
 
     SystemAccess DecalRendererRunSystem::getAccess() const {
         return SystemAccessBuilder{}
-            .readsComponents<IDComponent, TransformComponent, DecalRendererComponent, ActiveComponent, HierarchyComponent>()
+            .readsComponents<TransformComponent, ActiveComponent>()
+            .writesComponents<IDComponent, DecalRendererComponent, HierarchyComponent>()
             .build();
     }
 
@@ -32,7 +33,9 @@ namespace dodoe {
             }
 
             active_decals.insert(id.id);
-            syncDecal(entity);
+            const Bool needs_sync = needsSync(entity);
+            const Bool sync_completed = syncDecal(entity);
+            if (needs_sync && !sync_completed) continue;
             m_transform_revisions[id.id] = entity.getComponent<TransformComponent>().world_revision;
             id.dirty = false;
             decal.dirty = false;
@@ -53,8 +56,7 @@ namespace dodoe {
     }
 
     Bool DecalRendererRunSystem::syncDecal(Entity entity) {
-        auto* render_system = GetRenderSystem();
-        if (!render_system || !render_system->getRenderScene()) {
+        if (!GetRenderSystem()) {
             return false;
         }
 
@@ -65,7 +67,12 @@ namespace dodoe {
             return false;
         }
 
-        const ObjectHandle texture_handle = ResourceManager::Self().getObject<Texture2D>(component.texture.getObjectID());
+        auto& resources = ResourceManager::Self();
+        const ObjectID texture_id = component.texture.getObjectID();
+        resources.requestLoad<Texture2D>(texture_id);
+        Texture2D* texture = resources.findLoaded<Texture2D>(texture_id);
+        if (texture_id.isValid() && !texture) return false;
+        const ObjectHandle texture_handle = texture ? texture->getHandle() : ObjectHandle{};
 
         auto render_object = create_scope<DecalRenderObject>();
         render_object->setUUID(id.id);
@@ -78,7 +85,7 @@ namespace dodoe {
         render_object->setEdgeFade(component.edge_fade);
         render_object->setVisible(component.enabled);
 
-        if (render_system->getRenderScene()->hasDecal(id.id)) {
+        if (m_submitted_decals.contains(id.id)) {
             RenderCommandQueue::UpdateDecal(std::move(render_object));
         } else {
             RenderCommandQueue::AddDecal(std::move(render_object));

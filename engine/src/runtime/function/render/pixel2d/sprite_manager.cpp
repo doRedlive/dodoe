@@ -8,19 +8,16 @@
 
 namespace dodoe {
 
-    namespace {
+    Scope<Sprite> SpriteManager::s_fallback{};
+    UnorderedMap<InstanceID, Scope<Sprite>> SpriteManager::s_sprite_manager{};
+    UnorderedMap<ObjectID, Sprite*> SpriteManager::s_sprite_by_ref{};
 
-        Scope<Sprite> s_fallback{};
-        UnorderedMap<InstanceID, Scope<Sprite>> s_sprite_manager{};
-        UnorderedMap<ObjectID, Sprite*> s_sprite_by_ref{};
-
-        void CreateFallback() {
-            auto sprite_scope = create_scope<Sprite>(ObjectID{UUID(0), 3});
-            Sprite* sprite = sprite_scope.get();
-            sprite->setUVRect(0.0f, 0.0f, 1.0f, 1.0f);
-            sprite->setPixelsPerUnit(kDefaultPixelsPerUnit);
-            s_fallback = std::move(sprite_scope);
-        }
+    void SpriteManager::CreateFallback() {
+        auto sprite_scope = create_scope<Sprite>(ObjectID{UUID(0), kFallbackObjectLocalId});
+        Sprite* sprite = sprite_scope.get();
+        sprite->setUVRect(0.0f, 0.0f, 1.0f, 1.0f);
+        sprite->setPixelsPerUnit(kDefaultPixelsPerUnit);
+        s_fallback = std::move(sprite_scope);
     }
 
     void SpriteManager::Initialize() {
@@ -41,7 +38,7 @@ namespace dodoe {
         Float u1 = 1.0f;
         Float v1 = 1.0f;
 
-        Texture2D* texture = ResourceManager::Self().loadObject<Texture2D>(ObjectID{ref.asset_id, 0});
+        Texture2D* texture = ResourceManager::Self().loadSync<Texture2D>(ObjectID{ref.asset_id, 0});
         if (texture && texture->getWidth() > 0 && texture->getHeight() > 0) {
             u0 = sprite_meta.slice_left / static_cast<Float>(texture->getWidth());
             u1 = sprite_meta.slice_right / static_cast<Float>(texture->getWidth());

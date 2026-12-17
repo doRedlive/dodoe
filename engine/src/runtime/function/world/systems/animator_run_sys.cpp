@@ -14,6 +14,15 @@
 
 namespace dodoe {
 
+    namespace {
+        template<typename T>
+        T* RequestLoadedResource(const ObjectID& id) {
+            auto& resources = ResourceManager::Self();
+            resources.requestLoad<T>(id);
+            return resources.findLoaded<T>(id);
+        }
+    }
+
     AnimatorRunSystem::~AnimatorRunSystem() = default;
 
     SystemAccess AnimatorRunSystem::getAccess() const {
@@ -92,8 +101,7 @@ namespace dodoe {
     }
 
     void AnimatorRunSystem::applyPlayRequest(AnimatorComponent& animator, const String& state_name) {
-        const ObjectHandle controller_handle = ResourceManager::Self().getObject<AnimatorController>(animator.controller.getObjectID());
-        const AnimatorController* controller = controller_handle.getAs<AnimatorController>();
+        const AnimatorController* controller = RequestLoadedResource<AnimatorController>(animator.controller.getObjectID());
         if (!controller) {
             return;
         }
@@ -162,6 +170,9 @@ namespace dodoe {
                 continue;
             }
             auto& animator = reg.get<AnimatorComponent>(entity);
+            const AnimatorController* controller = RequestLoadedResource<AnimatorController>(
+                animator.controller.getObjectID());
+            if (!controller) continue;
 
             if (reg.all_of<PlayAnimationRequest>(entity)) {
                 const auto& request = reg.get<PlayAnimationRequest>(entity);
@@ -182,9 +193,7 @@ namespace dodoe {
 
             animator.pending_events.clear();
 
-            const ObjectHandle controller_handle = ResourceManager::Self().getObject<AnimatorController>(animator.controller.getObjectID());
-            const AnimatorController* controller = controller_handle.getAs<AnimatorController>();
-            if (animator.play_on_awake && !animator.playing && !animator.auto_played && controller) {
+            if (animator.play_on_awake && !animator.playing && !animator.auto_played) {
                 animator.playing = true;
                 animator.auto_played = true;
             }
@@ -207,8 +216,7 @@ namespace dodoe {
             const AnimatorClipRef& clip_ref = state.clip;
 
             if (clip_ref.type == AnimatorClipType::Clip2D) {
-                const ObjectHandle clip_handle = ResourceManager::Self().getObject<Anim2DClip>(clip_ref.clip_2d.getObjectID());
-                const Anim2DClip* clip = clip_handle.getAs<Anim2DClip>();
+                const Anim2DClip* clip = RequestLoadedResource<Anim2DClip>(clip_ref.clip_2d.getObjectID());
                 const DynamicArray<AnimFrame2D>& frames = clip ? clip->getFrames() : k_empty_frames;
                 if (!clip || frames.empty()) {
                     continue;
@@ -254,30 +262,28 @@ namespace dodoe {
                     animator.applied_frame_id != animator.cur_frame_id &&
                     entity.hasComponent<SpriteRendererComponent>()) {
                     const ObjectID texture_id = frame.texture.getObjectID();
-                    const ObjectHandle sprite_handle = ResourceManager::Self().getObject<Sprite>(ObjectID{texture_id.asset_id, 0});
-                    if (sprite_handle.isValid()) {
+                    const ObjectID sprite_id{texture_id.asset_id, 0};
+                    if (Sprite* sprite = RequestLoadedResource<Sprite>(sprite_id)) {
                         auto& sprite_renderer = reg.get<SpriteRendererComponent>(entity);
-                        sprite_renderer.animation_sprite_override = sprite_handle;
+                        sprite_renderer.animation_sprite_override = sprite->getHandle();
                         sprite_renderer.dirty = true;
                         animator.applied_frame_id = animator.cur_frame_id;
                     }
                 }
             }
             else if (clip_ref.type == AnimatorClipType::Clip3D) {
-                const ObjectHandle clip_handle = ResourceManager::Self().getObject<AnimClip>(clip_ref.clip_3d.getObjectID());
-                const AnimClip* clip = clip_handle.getAs<AnimClip>();
+                const AnimClip* clip = RequestLoadedResource<AnimClip>(clip_ref.clip_3d.getObjectID());
                 if (!clip || !entity.hasComponent<MeshRendererComponent>()) {
                     continue;
                 }
                 auto& mesh_renderer = reg.get<MeshRendererComponent>(entity);
-                ObjectHandle skeleton_handle = ResourceManager::Self().getObject<Skeleton>(mesh_renderer.skeleton.getObjectID());
-                if (!skeleton_handle.isValid()) {
-                    const ObjectHandle mesh_handle = ResourceManager::Self().getObject<Mesh>(mesh_renderer.mesh.getObjectID());
-                    if (const Mesh* mesh = mesh_handle.getAs<Mesh>()) {
-                        skeleton_handle = mesh->getSkeleton();
-                    }
+                const ObjectID skeleton_id = mesh_renderer.skeleton.getObjectID();
+                Skeleton* skeleton = nullptr;
+                if (skeleton_id.isValid()) {
+                    skeleton = RequestLoadedResource<Skeleton>(skeleton_id);
+                } else if (const Mesh* mesh = RequestLoadedResource<Mesh>(mesh_renderer.mesh.getObjectID())) {
+                    skeleton = mesh->getSkeleton().getAs<Skeleton>();
                 }
-                Skeleton* skeleton = skeleton_handle.getAs<Skeleton>();
                 if (!skeleton) {
                     continue;
                 }

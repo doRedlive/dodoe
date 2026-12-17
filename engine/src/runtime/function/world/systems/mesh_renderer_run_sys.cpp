@@ -27,7 +27,8 @@ namespace dodoe {
 
     SystemAccess MeshRendererRunSystem::getAccess() const {
         return SystemAccessBuilder{}
-            .readsComponents<IDComponent, TransformComponent, MeshRendererComponent, HierarchyComponent, AnimationPoseComponent, ActiveComponent>()
+            .readsComponents<TransformComponent, ActiveComponent>()
+            .writesComponents<IDComponent, MeshRendererComponent, HierarchyComponent, AnimationPoseComponent>()
             .build();
     }
 
@@ -46,7 +47,9 @@ namespace dodoe {
             auto& mesh = entity.getComponent<MeshRendererComponent>();
             active_renderers.insert(id.id);
 
-            syncRenderObject(entity);
+            const Bool needs_sync = needsRenderObjectSync(entity);
+            const Bool sync_completed = syncRenderObject(entity);
+            if (needs_sync && !sync_completed) continue;
             m_transform_revisions[id.id] = transform.world_revision;
 
             if (entity.hasComponent<HierarchyComponent>()) {
@@ -105,7 +108,7 @@ namespace dodoe {
         auto& id = entity.getComponent<IDComponent>();
         auto& mesh = entity.getComponent<MeshRendererComponent>();
 
-        if (!needsRenderObjectSync(entity, m_submitted_objects)) {
+        if (!needsRenderObjectSync(entity)) {
             if (needsTransformSync(entity, m_submitted_objects)) {
                 RenderCommandQueue::UpdatePrimitiveTransform(id.id, buildWorldMatrix(entity));
                 return true;
@@ -113,12 +116,24 @@ namespace dodoe {
             return false;
         }
 
-        const ObjectHandle mesh_handle = ResourceManager::Self().getObject<Mesh>(mesh.mesh.getObjectID());
-        Mesh* resolved = mesh_handle.getAs<Mesh>();
-        if (!resolved) {
+        auto& resources = ResourceManager::Self();
+        const ObjectID mesh_id = mesh.mesh.getObjectID();
+        if (!mesh_id.isValid()) {
             RenderCommandQueue::RemovePrimitive(id.id);
             m_submitted_objects.erase(id.id);
+            m_submitted_meshes.erase(id.id);
             return true;
+        }
+        resources.requestLoad<Mesh>(mesh_id);
+        Mesh* resolved = resources.findLoaded<Mesh>(mesh_id);
+        if (!resolved) return false;
+        const ObjectHandle mesh_handle = resolved->getHandle();
+
+        for (const auto& material_ref : mesh.override_materials) {
+            const ObjectID material_id = material_ref.getObjectID();
+            if (!material_id.isValid()) continue;
+            resources.requestLoad<Material>(material_id);
+            if (!resources.findLoaded<Material>(material_id)) return false;
         }
 
         const UInt32 skinning_offset = resolved->isSkinned()
@@ -130,6 +145,7 @@ namespace dodoe {
         render_object->setWorldTransform(buildWorldMatrix(entity));
         RenderCommandQueue::AddPrimitive(std::move(render_object));
         m_submitted_objects.insert(id.id);
+        m_submitted_meshes[id.id] = mesh_handle;
         return true;
     }
 
@@ -138,6 +154,7 @@ namespace dodoe {
             if (active_renderers.find(*it) == active_renderers.end()) {
                 RenderCommandQueue::RemovePrimitive(*it);
                 m_transform_revisions.erase(*it);
+                m_submitted_meshes.erase(*it);
                 it = m_submitted_objects.erase(it);
                 continue;
             }
@@ -145,16 +162,29 @@ namespace dodoe {
         }
     }
 
-    bool MeshRendererRunSystem::needsRenderObjectSync(Entity entity, const UnorderedSet<UUID>& submitted) {
+    bool MeshRendererRunSystem::needsRenderObjectSync(Entity entity) const {
         const auto& id = entity.getComponent<IDComponent>();
         const auto& mesh = entity.getComponent<MeshRendererComponent>();
-
-        const auto* render_object = GetRenderSystem()->getRenderScene()->findPrimitive(id.id);
-        const ObjectHandle mesh_handle = ResourceManager::Self().findObject<Mesh>(mesh.mesh.getObjectID());
-        return submitted.find(id.id) == submitted.end() ||
-            render_object == nullptr ||
-            render_object->getRenderObjectType() != RenderObjectType::StaticMesh ||
-            render_object->getMesh() != mesh_handle.getAs<Mesh>() ||
+        auto& resources = ResourceManager::Self();
+        const ObjectID mesh_id = mesh.mesh.getObjectID();
+        if (!mesh_id.isValid()) {
+            return m_submitted_objects.contains(id.id) || id.dirty || mesh.dirty;
+        }
+        resources.requestLoad<Mesh>(mesh_id);
+        Mesh* loaded_mesh = resources.findLoaded<Mesh>(mesh_id);
+        const ObjectHandle mesh_handle = loaded_mesh ? loaded_mesh->getHandle() : ObjectHandle{};
+        const auto submitted_mesh = m_submitted_meshes.find(id.id);
+        if (mesh_id.isValid()) {
+            for (const auto& material_ref : mesh.override_materials) {
+                const ObjectID material_id = material_ref.getObjectID();
+                if (!material_id.isValid()) continue;
+                resources.requestLoad<Material>(material_id);
+                if (!resources.findLoaded<Material>(material_id)) return true;
+            }
+        }
+        return !m_submitted_objects.contains(id.id) ||
+            submitted_mesh == m_submitted_meshes.end() ||
+            submitted_mesh->second != mesh_handle ||
             id.dirty ||
             mesh.dirty;
     }
@@ -162,21 +192,12 @@ namespace dodoe {
     bool MeshRendererRunSystem::needsTransformSync(Entity entity, const UnorderedSet<UUID>& submitted) const {
         const auto& id = entity.getComponent<IDComponent>();
         const auto& transform = entity.getComponent<TransformComponent>();
-        const auto& mesh = entity.getComponent<MeshRendererComponent>();
         const bool hierarchy_dirty = entity.hasComponent<HierarchyComponent>() && entity.getComponent<HierarchyComponent>().dirty;
 
         const auto revision_it = m_transform_revisions.find(id.id);
-        const bool stale = revision_it == m_transform_revisions.end() ||
-            revision_it->second != transform.world_revision || hierarchy_dirty;
-        if (!stale || submitted.find(id.id) == submitted.end()) {
-            return false;
-        }
-
-        const auto* render_object = GetRenderSystem()->getRenderScene()->findPrimitive(id.id);
-        const ObjectHandle mesh_handle = ResourceManager::Self().findObject<Mesh>(mesh.mesh.getObjectID());
-        return render_object != nullptr &&
-            render_object->getRenderObjectType() == RenderObjectType::StaticMesh &&
-            render_object->getMesh() == mesh_handle.getAs<Mesh>();
+        return submitted.contains(id.id) &&
+            (revision_it == m_transform_revisions.end() ||
+             revision_it->second != transform.world_revision || hierarchy_dirty);
     }
 
     Matrix4f MeshRendererRunSystem::buildWorldMatrix(Entity entity) {
@@ -190,7 +211,8 @@ namespace dodoe {
         DynamicArray<ObjectHandle> override_materials{};
         override_materials.reserve(mesh.override_materials.size());
         for (const auto& override_material : mesh.override_materials) {
-            override_materials.push_back(ResourceManager::Self().getObject<Material>(override_material.getObjectID()));
+            const auto* material = ResourceManager::Self().findLoaded<Material>(override_material.getObjectID());
+            override_materials.push_back(material ? material->getHandle() : ObjectHandle{});
         }
         render_object->setOverrideMaterials(override_materials);
         render_object->setMobility(mesh.mobility);

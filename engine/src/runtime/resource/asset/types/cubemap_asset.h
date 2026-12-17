@@ -24,6 +24,7 @@ namespace dodoe {
 
         [[nodiscard]] const DynamicArray<String>& getFacePaths() const { return m_face_paths; }
         void setFacePaths(const DynamicArray<String>& face_paths) { m_face_paths = face_paths; }
+        [[nodiscard]] static FsPath ResolveFacePath(const String& path);
 
         [[nodiscard]] const String& getPanoramaPath() const { return m_panorama_path; }
         void setPanoramaPath(const String& panorama_path) { m_panorama_path = panorama_path; }

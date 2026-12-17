@@ -959,7 +959,7 @@ void RegisterBuiltinCommands(CommandRegistry& registry) {
                  if (!scripts) {
                      return CommandResult::Err("Script system unavailable");
                  }
-                 if (!scripts->Execute(dodoe::FsPath(path))) {
+                 if (!scripts->executePythonFile(dodoe::FsPath(path))) {
                      return CommandResult::Err("Python script failed: " + path);
                  }
                  return CommandResult::Ok("Executed: " + path);

@@ -36,7 +36,9 @@ namespace dodoe {
             auto& sr = entity.getComponent<SpriteRendererComponent>();
             active_sprites.insert(id.id);
 
-            syncSpriteRenderer(entity);
+            const Bool needs_sync = needsSync(entity);
+            const Bool sync_completed = syncSpriteRenderer(entity);
+            if (needs_sync && !sync_completed) continue;
             m_transform_revisions[id.id] = transform.world_revision;
             m_sorting_keys[id.id] = MakeSpriteSortingKey(sr.sorting_layer, sr.order_in_layer);
             m_depths[id.id] = sr.depth;
@@ -65,10 +67,18 @@ namespace dodoe {
         auto sprite_object = create_scope<SpriteRenderObject>();
         sprite_object->setUUID(id.id);
 
-        const ObjectHandle sprite_handle = sr.animation_sprite_override.isValid()
-            ? sr.animation_sprite_override
-            : ResourceManager::Self().getObject<Sprite>(sr.sprite.getObjectID());
-        Sprite* resolved = sprite_handle.getAs<Sprite>();
+        Sprite* resolved = sr.animation_sprite_override.getAs<Sprite>();
+        ObjectHandle sprite_handle = sr.animation_sprite_override;
+        if (!resolved) {
+            const ObjectID sprite_id = sr.sprite.getObjectID();
+            if (sprite_id.isValid()) {
+                auto& resources = ResourceManager::Self();
+                resources.requestLoad<Sprite>(sprite_id);
+                resolved = resources.findLoaded<Sprite>(sprite_id);
+                if (!resolved) return false;
+                sprite_handle = resolved->getHandle();
+            }
+        }
 
         if (resolved) {
             sprite_object->setSprite(sprite_handle);

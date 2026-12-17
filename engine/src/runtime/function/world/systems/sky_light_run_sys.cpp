@@ -3,13 +3,8 @@
 #include "sky_light_run_sys.h"
 
 #include "runtime/core/context/system_context.h"
-#include "runtime/core/project/project.h"
 #include "runtime/function/render/render_command_queue.h"
-#include "runtime/function/render/render_pipeline/renderer.h"
 #include "runtime/function/render/render_scene/light_scene_info.h"
-#include "runtime/function/render/texture/texture_manager.h"
-#include "runtime/resource/file/file_id.h"
-#include "runtime/resource/file/file_system.h"
 #include "runtime/resource/resource_manager.h"
 
 namespace dodoe {
@@ -68,8 +63,10 @@ namespace dodoe {
             return false;
         }
 
-        const ObjectHandle cubemap_handle = ResourceManager::Self().getObject<TextureCubemap>(sky.cubemap.getObjectID());
-        TextureCubemap* cubemap = cubemap_handle.getAs<TextureCubemap>();
+        auto& resources = ResourceManager::Self();
+        const ObjectID cubemap_id = sky.cubemap.getObjectID();
+        resources.requestLoad<TextureCubemap>(cubemap_id);
+        TextureCubemap* cubemap = resources.findLoaded<TextureCubemap>(cubemap_id);
         if (!cubemap) {
             static Bool logged_no_cubemap = false;
             if (!logged_no_cubemap) {
@@ -81,14 +78,7 @@ namespace dodoe {
         }
 
         if (cubemap->getFaceSize() == 0) {
-            if (!loadCubemap(cubemap)) {
-                static Bool logged_load_failed = false;
-                if (!logged_load_failed) {
-                    logged_load_failed = true;
-                    DO_WARN("SkyLightRunSystem: cubemap GPU load failed for '{}'", cubemap->getName());
-                }
-                return false;
-            }
+            return false;
         }
 
         LightSceneInfo info(RenderId(static_cast<UInt64>(id.id)));
@@ -120,33 +110,4 @@ namespace dodoe {
         }
     }
 
-    bool SkyLightRunSystem::loadCubemap(TextureCubemap* cubemap) {
-        auto* tm = GetRenderSystem()->getSharedRenderService()->getTextureManager();
-        if (!tm) {
-            DO_WARN("SkyLightRunSystem: texture manager unavailable");
-            return false;
-        }
-
-        DynamicArray<String> resolved_paths = cubemap->getFacePaths();
-        const FsPath asset_dir = Project::AssetDirectory();
-        for (auto& path : resolved_paths) {
-            if (path.empty()) {
-                continue;
-            }
-            const FsPath candidate = asset_dir / FsPath(path);
-            if (FileSystem::IsFileExists(candidate)) {
-                path = String(candidate.lexically_normal().generic_string());
-            }
-        }
-
-        TextureCubemap* loaded = tm->loadCubemapTexture(resolved_paths);
-        if (!loaded) {
-            DO_WARN("SkyLightRunSystem: loadCubemapTexture failed for face0='{}'", resolved_paths.empty() ? "" : resolved_paths[0]);
-            return false;
-        }
-        cubemap->setGpuHandle(loaded->getGpuHandle());
-        cubemap->setFaceSize(loaded->getFaceSize());
-        cubemap->setIrradianceSH(loaded->getIrradianceSH());
-        return true;
-    }
 } // dodoe

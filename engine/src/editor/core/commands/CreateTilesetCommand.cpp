@@ -60,7 +60,7 @@ bool CreateTilesetCommand::execute(EditorDocumentModel& model)
 
     const dodoe::ObjectID imageRef = assetManager->ensureImported(m_imagePath);
     if (!imageRef.isValid()) return false;
-    auto* texture = resourceManager.loadObjectByPath<dodoe::Texture2D>(dodoe::FileID(m_imagePath));
+    auto* texture = resourceManager.loadSyncByPath<dodoe::Texture2D>(dodoe::FileID(m_imagePath));
     if (!texture || texture->getWidth() <= 0 || texture->getHeight() <= 0) return false;
 
     const dodoe::Int32 imageW = texture->getWidth();
@@ -122,7 +122,7 @@ bool CreateTilesetCommand::execute(EditorDocumentModel& model)
     if (!tilesetRef.isValid()) return false;
     m_createdAssetId = tilesetRef.asset_id;
 
-    dodoe::Tileset* tileset = resourceManager.loadObject<dodoe::Tileset>(m_createdAssetId, 0);
+    dodoe::Tileset* tileset = resourceManager.loadSync<dodoe::Tileset>(dodoe::ObjectID{m_createdAssetId, 0});
     if (!tileset) return false;
     tileset->name = dodoe::String(baseName);
     tileset->first_gid = firstGid;

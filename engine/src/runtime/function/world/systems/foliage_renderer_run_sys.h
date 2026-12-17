@@ -10,6 +10,7 @@ namespace dodoe {
 
     class FoliageRendererRunSystem : public System {
         UnorderedSet<UUID> m_submitted_objects{};
+        UnorderedMap<UUID, ObjectHandle> m_submitted_meshes{};
         UnorderedMap<UUID, UInt32> m_transform_revisions{};
 
     public:

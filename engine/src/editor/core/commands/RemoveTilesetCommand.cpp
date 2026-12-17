@@ -73,7 +73,7 @@ void RemoveTilesetCommand::revert(EditorDocumentModel& model)
         auto tilemapEntity = ResolveEntity(scene, m_tilemap);
         if (tilemapEntity.valid() && tilemapEntity.hasComponent<dodoe::TilemapComponent>()) {
             auto& tm = tilemapEntity.getComponent<dodoe::TilemapComponent>();
-            if (dodoe::Tileset* tileset = resourceManager.loadObject<dodoe::Tileset>(m_assetId, 0)) {
+            if (dodoe::Tileset* tileset = resourceManager.loadSync<dodoe::Tileset>(dodoe::ObjectID{m_assetId, 0})) {
                 tm.tilesets.push_back(dodoe::PPtr<dodoe::Tileset>(tileset));
             }
             tm.dirty = true;

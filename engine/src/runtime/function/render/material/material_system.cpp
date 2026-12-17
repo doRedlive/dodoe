@@ -342,7 +342,7 @@ namespace dodoe {
 
             Bool changed = false;
             if (!instance.sampler) {
-                instance.sampler = GDrawCommandList.createSampler(GfxSamplerDesc());
+                instance.sampler = GetRenderResourceDevice()->createSampler(GfxSamplerDesc());
                 if (instance.sampler) {
                     changed = true;
                 }
@@ -462,7 +462,7 @@ namespace dodoe {
             return true;
         }
 
-        if (Texture2D* fallback = m_texture_manager->getFallback()) {
+        if (Texture2D* fallback = m_texture_manager->getFallbackTexture2D()) {
             instance.textures.push_back(fallback);
             instance.texture_descriptor_indices.push_back(fallback->getDescriptorIndex());
         } else {
@@ -583,7 +583,7 @@ namespace dodoe {
         set_desc.addItem(GfxLogicalBindingItem::Texture_SRV(shader_bindings::kMaterialBindingMetallicRough, metallic_handle));
 
         instance.texture_binding_set = m_binding_resource_cache->getOrCreate(
-            GDrawCommandList,
+            GetRenderResourceCommands(),
             set_desc,
             texture_layout);
     }

@@ -9,6 +9,10 @@
 #include "runtime/core/object/pptr.h"
 #include "asset/asset_manager.h"
 
+#include <mutex>
+#include <shared_mutex>
+#include <thread>
+
 namespace dodoe {
 
     class Texture2D;
@@ -67,6 +71,19 @@ namespace dodoe {
     };
 
     class DODOE_API ResourceManager {
+        enum class ResourceKind : UInt8 {
+            Texture2D, TextureCubemap, Sprite, Material, Anim2DClip, Skeleton, AnimClip,
+            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument
+        };
+        struct ResourceRequest {
+            ObjectID id{};
+            FileID path{};
+            ResourceKind kind{ResourceKind::Texture2D};
+            Bool by_path{false};
+        };
+        using LoadedResourceMap = UnorderedMap<ObjectID, ObjectHandle>;
+        using LoadedPathMap = UnorderedMap<FileID, ObjectHandle>;
+
     public:
         static ResourceManager& Self();
 
@@ -84,107 +101,137 @@ namespace dodoe {
         [[nodiscard]] auto loadAssetsAsync() const { return m_asset_manager->loadAssetsAsync(); }
 
         void resolveRuntimeReferences(Registry& reg);
-
-        template<typename T>
-        [[nodiscard]] ObjectHandle getObject(const ObjectID& id) {
-            if (T* object = loadObject<T>(id)) {
-                return object->getHandle();
-            }
-            return {};
-        }
+        void processPendingResourceRequests();
 
         template<typename T>
         [[nodiscard]] DynamicArray<AssetHandle<T>> getAssets() const {
             return m_asset_manager->getAssets<T>();
         }
 
-        [[nodiscard]] ObjectHandle findObject(const ObjectID& id) const {
-            const InstanceID inst = Object::FindInstanceID(id);
-            if (inst == 0) {
-                return {};
-            }
-            Object* obj = Object::FindObjectFromInstanceID(inst);
-            return obj ? obj->getHandle() : ObjectHandle{};
-        }
-
-        template<typename T>
-        [[nodiscard]] ObjectHandle findObject(const ObjectID& id) const {
-            if (T* loaded = findLoaded<T>(id)) {
-                return loaded->getHandle();
-            }
-            return {};
-        }
-
         template<typename T>
         [[nodiscard]] T* findLoaded(const ObjectID& id) const {
-            const InstanceID inst = Object::FindInstanceID(id);
-            if (inst == 0) {
-                return nullptr;
-            }
-            Object* obj = Object::FindObjectFromInstanceID(inst);
-            if (!obj || String(obj->getObjectTypeName()) != String(detail::ObjectTypeName<T>::kValue)) {
-                return nullptr;
-            }
-            return static_cast<T*>(obj);
+            std::shared_lock<std::shared_mutex> lock(m_resource_mutex);
+            const auto it = m_loaded_resources.find(id);
+            if (it == m_loaded_resources.end()) return nullptr;
+            Object* object = it->second.get();
+            if (!object || String(object->getObjectTypeName()) != String(detail::ObjectTypeName<T>::kValue)) return nullptr;
+            return static_cast<T*>(object);
         }
 
         template<typename T>
-        [[nodiscard]] T* loadObject(const ObjectID& id) {
-            if (T* loaded = findLoaded<T>(id)) {
-                return loaded;
-            }
-            if constexpr (std::is_same_v<T, Texture2D>) {
-                return loadTexture2D(id);
-            } else if constexpr (std::is_same_v<T, Sprite>) {
-                return loadSprite(id);
-            } else if constexpr (std::is_same_v<T, Material>) {
-                return loadMaterial(id);
-            } else if constexpr (std::is_same_v<T, Anim2DClip>) {
-                return loadAnim2DClip(id);
-            } else if constexpr (std::is_same_v<T, Skeleton>) {
-                return loadSkeleton(id);
-            } else if constexpr (std::is_same_v<T, AnimClip>) {
-                return loadAnimClip(id);
-            } else if constexpr (std::is_same_v<T, AnimatorController>) {
-                return loadAnimatorController(id);
-            } else if constexpr (std::is_same_v<T, Tileset>) {
-                return loadTileset(id);
-            } else if constexpr (std::is_same_v<T, Mesh>) {
-                return loadMesh(id);
-            } else if constexpr (std::is_same_v<T, AudioClip>) {
-                return loadAudioClip(id);
-            } else if constexpr (std::is_same_v<T, Prefab>) {
-                return loadPrefab(id);
-            } else if constexpr (std::is_same_v<T, TextureCubemap>) {
-                return loadCubemapTexture(id);
-            } else if constexpr (std::is_same_v<T, UIDocument>) {
-                return loadUIDocument(id);
-            } else {
-                static_assert(detail::always_false<T>::value, "ResourceManager::loadObject: unsupported type");
-            }
+        void requestLoad(const ObjectID& id) {
+            if (!id.isValid()) return;
+            if (findLoaded<T>(id)) return;
+            enqueueResourceRequest(id, {}, resourceKind<T>(), false);
         }
 
         template<typename T>
-        [[nodiscard]] T* loadObjectByPath(const FileID& file_id) {
-            if (!file_id.isValid()) {
-                return nullptr;
+        void requestLoadByPath(const FileID& path) {
+            if (!path.isValid()) return;
+            if (T* loaded = findLoadedByPath<T>(path)) {
+                if (std::this_thread::get_id() == m_game_thread_id) publishLoadedPath(path, loaded->getHandle());
+                return;
             }
-            ObjectID ref;
-            if constexpr (std::is_same_v<T, Sprite>) {
-                ref = m_asset_manager->resolveSubObjectRef(file_id, 0);
-            } else {
-                ref = m_asset_manager->resolvePathToRef(file_id);
+            enqueueResourceRequest({}, path, resourceKind<T>(), true);
+        }
+
+        template<typename T>
+        [[nodiscard]] T* findLoadedByPath(const FileID& path) const {
+            if (!path.isValid()) return nullptr;
+            if (std::this_thread::get_id() != m_game_thread_id) {
+                std::shared_lock<std::shared_mutex> lock(m_resource_mutex);
+                const auto it = m_loaded_paths.find(path);
+                if (it == m_loaded_paths.end()) return nullptr;
+                Object* object = it->second.get();
+                if (!object || String(object->getObjectTypeName()) != String(detail::ObjectTypeName<T>::kValue)) return nullptr;
+                return static_cast<T*>(object);
             }
-            if (!ref.isValid()) {
-                return nullptr;
+            ObjectID id;
+            if constexpr (std::is_same_v<T, Sprite>) id = m_asset_manager->resolveSubObjectRef(path, 0);
+            else id = m_asset_manager->resolvePathToRef(path);
+            return id.isValid() ? findLoaded<T>(id) : nullptr;
+        }
+
+        template<typename T>
+        [[nodiscard]] T* loadSync(const ObjectID& id) {
+            const Bool on_game_thread = std::this_thread::get_id() == m_game_thread_id;
+            DO_ASSERT(on_game_thread, "ResourceManager::loadSync must run on the GameThread");
+            if (!on_game_thread) return nullptr;
+            if (!id.isValid()) return nullptr;
+            if (T* object = findLoaded<T>(id)) return object;
+            const InstanceID instance_id = Object::FindInstanceID(id);
+            if (instance_id != 0) {
+                Object* registered = Object::FindObjectFromInstanceID(instance_id);
+                if (registered && String(registered->getObjectTypeName()) == String(detail::ObjectTypeName<T>::kValue)) {
+                    auto* loaded = static_cast<T*>(registered);
+                    publishLoadedResource(id, loaded->getHandle());
+                    return loaded;
+                }
             }
-            return loadObject<T>(ref);
+            T* object = nullptr;
+            if constexpr (std::is_same_v<T, Texture2D>) object = loadTexture2D(id);
+            else if constexpr (std::is_same_v<T, TextureCubemap>) object = loadCubemapTexture(id);
+            else if constexpr (std::is_same_v<T, Sprite>) object = loadSprite(id);
+            else if constexpr (std::is_same_v<T, Material>) object = loadMaterial(id);
+            else if constexpr (std::is_same_v<T, Anim2DClip>) object = loadAnim2DClip(id);
+            else if constexpr (std::is_same_v<T, Skeleton>) object = loadSkeleton(id);
+            else if constexpr (std::is_same_v<T, AnimClip>) object = loadAnimClip(id);
+            else if constexpr (std::is_same_v<T, AnimatorController>) object = loadAnimatorController(id);
+            else if constexpr (std::is_same_v<T, Tileset>) object = loadTileset(id);
+            else if constexpr (std::is_same_v<T, Mesh>) object = loadMesh(id);
+            else if constexpr (std::is_same_v<T, AudioClip>) object = loadAudioClip(id);
+            else if constexpr (std::is_same_v<T, Prefab>) object = loadPrefab(id);
+            else if constexpr (std::is_same_v<T, UIDocument>) object = loadUIDocument(id);
+            else static_assert(detail::always_false<T>::value, "ResourceManager::loadSync: unsupported type");
+            if (object) publishLoadedResource(id, object->getHandle());
+            return object;
+        }
+
+        template<typename T>
+        [[nodiscard]] T* loadSyncByPath(const FileID& file_id) {
+            const Bool on_game_thread = std::this_thread::get_id() == m_game_thread_id;
+            DO_ASSERT(on_game_thread, "ResourceManager::loadSyncByPath must run on the GameThread");
+            if (!on_game_thread) return nullptr;
+            if (!file_id.isValid()) return nullptr;
+            ObjectID id;
+            if constexpr (std::is_same_v<T, Sprite>) id = m_asset_manager->resolveSubObjectRef(file_id, 0);
+            else id = m_asset_manager->resolvePathToRef(file_id);
+            if (!id.isValid()) return nullptr;
+            T* object = loadSync<T>(id);
+            if (object) publishLoadedPath(file_id, object->getHandle());
+            return object;
         }
 
     private:
         ResourceManager() = default;
         Scope<AssetManager> m_asset_manager{nullptr};
+        std::thread::id m_game_thread_id{};
+        mutable std::shared_mutex m_resource_mutex{};
+        LoadedResourceMap m_loaded_resources{};
+        LoadedPathMap m_loaded_paths{};
+        DynamicArray<ResourceRequest> m_pending_requests{};
 
+        template<typename T>
+        static consteval ResourceKind resourceKind() {
+            if constexpr (std::is_same_v<T, Texture2D>) return ResourceKind::Texture2D;
+            else if constexpr (std::is_same_v<T, TextureCubemap>) return ResourceKind::TextureCubemap;
+            else if constexpr (std::is_same_v<T, Sprite>) return ResourceKind::Sprite;
+            else if constexpr (std::is_same_v<T, Material>) return ResourceKind::Material;
+            else if constexpr (std::is_same_v<T, Anim2DClip>) return ResourceKind::Anim2DClip;
+            else if constexpr (std::is_same_v<T, Skeleton>) return ResourceKind::Skeleton;
+            else if constexpr (std::is_same_v<T, AnimClip>) return ResourceKind::AnimClip;
+            else if constexpr (std::is_same_v<T, AnimatorController>) return ResourceKind::AnimatorController;
+            else if constexpr (std::is_same_v<T, Tileset>) return ResourceKind::Tileset;
+            else if constexpr (std::is_same_v<T, Mesh>) return ResourceKind::Mesh;
+            else if constexpr (std::is_same_v<T, AudioClip>) return ResourceKind::AudioClip;
+            else if constexpr (std::is_same_v<T, Prefab>) return ResourceKind::Prefab;
+            else if constexpr (std::is_same_v<T, UIDocument>) return ResourceKind::UIDocument;
+            else static_assert(detail::always_false<T>::value, "ResourceManager::requestLoad: unsupported type");
+        }
+
+        void enqueueResourceRequest(const ObjectID& id, const FileID& path, ResourceKind kind, Bool by_path);
+        void publishLoadedResource(const ObjectID& id, ObjectHandle handle);
+        void publishLoadedPath(const FileID& path, ObjectHandle handle);
         Texture2D* loadTexture2D(const ObjectID& id);
         Sprite* loadSprite(const ObjectID& id);
         Material* loadMaterial(const ObjectID& id);

@@ -50,21 +50,21 @@ namespace dodoe {
                 .addItem(GfxBindingLayoutItem::VolatileConstantBuffer(shader_bindings::kViewBindingConstants))
                 .addItem(GfxBindingLayoutItem::StructuredBuffer_SRV(shader_bindings::kViewBindingSkinning))
         );
-        m_global_constant_buffer = GDrawCommandList.createBuffer(
+        m_global_constant_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(static_cast<UInt32>(sizeof(GlobalMeshShaderData)))
                 .setIsConstantBuffer(true)
                 .setIsVolatile(true)
                 .setMaxVersions(kVolatileConstantBufferVersions)
                 .setDebugName("ShadowMeshProcessor Global ConstantBuffer"));
-        m_view_constant_buffer = GDrawCommandList.createBuffer(
+        m_view_constant_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(static_cast<UInt32>(sizeof(ViewMeshShaderData)))
                 .setIsConstantBuffer(true)
                 .setIsVolatile(true)
                 .setMaxVersions(kVolatileConstantBufferVersions)
                 .setDebugName("ShadowMeshProcessor View ConstantBuffer"));
-        m_skinning_buffer = GDrawCommandList.createBuffer(
+        m_skinning_buffer = GetRenderResourceCommands().createBuffer(
             GfxBufferDesc()
                 .setByteSize(256 * static_cast<UInt32>(sizeof(Matrix4f)))
                 .setStructStride(sizeof(Matrix4f))
@@ -72,12 +72,12 @@ namespace dodoe {
                 .setDebugName("ShadowMeshProcessor Skinning Placeholder"));
         m_binding_cache = &binding_cache;
         m_global_binding_set = binding_cache.getOrCreate(
-            GDrawCommandList,
+            GetRenderResourceCommands(),
             GfxLogicalBindingSetDesc().addItem(GfxLogicalBindingItem::ConstantBuffer(shader_bindings::kGlobalBindingConstants, m_global_constant_buffer)),
             m_global_binding_layout
         );
         m_view_binding_set = binding_cache.getOrCreate(
-            GDrawCommandList,
+            GetRenderResourceCommands(),
             GfxLogicalBindingSetDesc()
                 .addItem(GfxLogicalBindingItem::ConstantBuffer(shader_bindings::kViewBindingConstants, m_view_constant_buffer))
                 .addItem(GfxLogicalBindingItem::StructuredBuffer_SRV(shader_bindings::kViewBindingSkinning, m_skinning_buffer)),
@@ -102,7 +102,7 @@ namespace dodoe {
         }
         m_skinning_buffer = buffer;
         m_view_binding_set = m_binding_cache->getOrCreate(
-            GDrawCommandList,
+            GetRenderResourceCommands(),
             GfxLogicalBindingSetDesc()
                 .addItem(GfxLogicalBindingItem::ConstantBuffer(shader_bindings::kViewBindingConstants, m_view_constant_buffer))
                 .addItem(GfxLogicalBindingItem::StructuredBuffer_SRV(shader_bindings::kViewBindingSkinning, m_skinning_buffer)),

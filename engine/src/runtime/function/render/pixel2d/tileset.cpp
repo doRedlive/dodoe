@@ -171,7 +171,7 @@ namespace dodoe {
         raw->texture_id = asset.getTextureId();
         raw->tile_properties = asset.getTileProperties();
         if (!raw->image_path.empty()) {
-            if (Texture2D* texture = ResourceManager::Self().loadObjectByPath<Texture2D>(FileID(raw->image_path))) {
+            if (Texture2D* texture = ResourceManager::Self().loadSyncByPath<Texture2D>(FileID(raw->image_path))) {
                 raw->atlas_texture = texture->getHandle();
             }
         }

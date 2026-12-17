@@ -34,7 +34,7 @@ namespace dodoe {
         if (reference.is_object() && reference.contains("assetId") && reference["assetId"].is_string()) {
             const UUID asset_id = UUID::FromString(reference["assetId"].get<String>());
             if (asset_id.isValid()) {
-                if (Texture2D* texture = resources.loadObject<Texture2D>(ObjectID{asset_id, 0})) return texture;
+                if (Texture2D* texture = resources.loadSync<Texture2D>(ObjectID{asset_id, 0})) return texture;
             }
         }
 
@@ -45,7 +45,7 @@ namespace dodoe {
             asset_path = reference["asset"].get<String>();
         }
         if (asset_path.empty()) return nullptr;
-        return resources.loadObjectByPath<Texture2D>(FileID(asset_path));
+        return resources.loadSyncByPath<Texture2D>(FileID(asset_path));
     }
 
     Scope<UIElement> UILayoutLoader::LoadFromJson(const Json& json) {

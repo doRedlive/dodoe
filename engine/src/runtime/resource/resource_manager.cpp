@@ -18,6 +18,9 @@
 #include "runtime/function/render/pixel2d/sprite_manager.h"
 #include "runtime/function/world/prefab.h"
 #include "runtime/function/render/texture/texture.h"
+#include "runtime/function/render/texture/texture_manager.h"
+#include "runtime/function/render/render_service/shared_render_service.h"
+#include "runtime/core/context/system_context.h"
 #include "runtime/function/ui/ui_document.h"
 #include "runtime/resource/asset/importer/import_settings_io.h"
 #include "runtime/resource/asset/types/audio_clip_asset.h"
@@ -42,7 +45,7 @@ namespace dodoe {
         if (!id.isValid()) {
             return true;
         }
-        return ResourceManager::Self().loadObject<T>(id) != nullptr;
+        return ResourceManager::Self().loadSync<T>(id) != nullptr;
     }
 
     template<typename T>
@@ -54,7 +57,7 @@ namespace dodoe {
             if (!id.isValid()) {
                 continue;
             }
-            if (!ResourceManager::Self().loadObject<T>(id)) {
+            if (!ResourceManager::Self().loadSync<T>(id)) {
                 resolved = false;
             }
         }
@@ -64,6 +67,67 @@ namespace dodoe {
     ResourceManager& ResourceManager::Self() {
         static ResourceManager instance;
         return instance;
+    }
+
+    void ResourceManager::enqueueResourceRequest(const ObjectID& id, const FileID& path,
+                                                const ResourceKind kind, const Bool by_path) {
+        std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
+        for (const auto& request : m_pending_requests) {
+            if (request.kind != kind || request.by_path != by_path) continue;
+            if (by_path ? request.path == path : request.id == id) return;
+        }
+        m_pending_requests.push_back({id, path, kind, by_path});
+    }
+
+    void ResourceManager::publishLoadedResource(const ObjectID& id, ObjectHandle handle) {
+        std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
+        m_loaded_resources.insert_or_assign(id, std::move(handle));
+    }
+
+    void ResourceManager::publishLoadedPath(const FileID& path, ObjectHandle handle) {
+        std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
+        m_loaded_paths.insert_or_assign(path, std::move(handle));
+    }
+
+    void ResourceManager::processPendingResourceRequests() {
+        const Bool on_game_thread = std::this_thread::get_id() == m_game_thread_id;
+        DO_ASSERT(on_game_thread, "Resource requests must be fulfilled on the GameThread");
+        if (!on_game_thread) return;
+        DynamicArray<ResourceRequest> requests;
+        {
+            std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
+            requests.swap(m_pending_requests);
+        }
+        for (const auto& request : requests) {
+            ObjectID id = request.id;
+            if (request.by_path) {
+                if (request.kind == ResourceKind::Sprite) id = m_asset_manager->resolveSubObjectRef(request.path, 0);
+                else id = m_asset_manager->resolvePathToRef(request.path);
+            }
+            if (!id.isValid()) continue;
+
+            ObjectHandle loaded_handle;
+            auto load = [this, &id]<typename T>() {
+                T* object = loadSync<T>(id);
+                return object ? object->getHandle() : ObjectHandle{};
+            };
+            switch (request.kind) {
+                case ResourceKind::Texture2D: loaded_handle = load.template operator()<Texture2D>(); break;
+                case ResourceKind::TextureCubemap: loaded_handle = load.template operator()<TextureCubemap>(); break;
+                case ResourceKind::Sprite: loaded_handle = load.template operator()<Sprite>(); break;
+                case ResourceKind::Material: loaded_handle = load.template operator()<Material>(); break;
+                case ResourceKind::Anim2DClip: loaded_handle = load.template operator()<Anim2DClip>(); break;
+                case ResourceKind::Skeleton: loaded_handle = load.template operator()<Skeleton>(); break;
+                case ResourceKind::AnimClip: loaded_handle = load.template operator()<AnimClip>(); break;
+                case ResourceKind::AnimatorController: loaded_handle = load.template operator()<AnimatorController>(); break;
+                case ResourceKind::Tileset: loaded_handle = load.template operator()<Tileset>(); break;
+                case ResourceKind::Mesh: loaded_handle = load.template operator()<Mesh>(); break;
+                case ResourceKind::AudioClip: loaded_handle = load.template operator()<AudioClip>(); break;
+                case ResourceKind::Prefab: loaded_handle = load.template operator()<Prefab>(); break;
+                case ResourceKind::UIDocument: loaded_handle = load.template operator()<UIDocument>(); break;
+            }
+            if (request.by_path && loaded_handle.isAssigned()) publishLoadedPath(request.path, loaded_handle);
+        }
     }
 
     void ResourceManager::resolveRuntimeReferences(Registry& reg) {
@@ -125,6 +189,7 @@ namespace dodoe {
 
     void ResourceManager::initialize(const ResourceManagerInitInfo& info) {
         DO_PROFILE_SCOPE_CATEGORY("ResourceManager::initialize", "startup");
+        m_game_thread_id = std::this_thread::get_id();
         m_asset_manager = AssetManager::Create({});
         SpriteManager::Initialize();
     }
@@ -140,8 +205,14 @@ namespace dodoe {
         AnimatorController::Shutdown();
         Tileset::Shutdown();
         Prefab::Shutdown();
-        TextureCubemap::Shutdown();
         UIDocument::Shutdown();
+        {
+            std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
+            m_pending_requests.clear();
+            m_loaded_resources.clear();
+            m_loaded_paths.clear();
+        }
+        m_game_thread_id = {};
         AssetManager::Destroy(m_asset_manager);
     }
 
@@ -156,7 +227,14 @@ namespace dodoe {
             DO_WARN("ResourceManager: texture asset not loadable (asset_id={})", static_cast<UInt64>(id.asset_id));
             return nullptr;
         }
-        return Texture2D::Create(id, *asset);
+        auto* render_system = GetRenderSystem();
+        auto* render_service = render_system ? render_system->getSharedRenderService() : nullptr;
+        auto* texture_manager = render_service ? render_service->getTextureManager() : nullptr;
+        if (!texture_manager) {
+            DO_WARN("ResourceManager: TextureManager unavailable while creating Texture2D");
+            return nullptr;
+        }
+        return texture_manager->createTexture2D(id, *asset);
     }
 
     Sprite* ResourceManager::loadSprite(const ObjectID& id) {
@@ -247,9 +325,9 @@ namespace dodoe {
         for (Size_t i = 0; i < controller->getStateCount(); ++i) {
             const AnimatorClipRef& clip_ref = controller->getState(i).clip;
             if (clip_ref.type == AnimatorClipType::Clip2D && clip_ref.clip_2d.getObjectID().isValid()) {
-                (void)loadObject<Anim2DClip>(clip_ref.clip_2d.getObjectID());
+                (void)loadSync<Anim2DClip>(clip_ref.clip_2d.getObjectID());
             } else if (clip_ref.type == AnimatorClipType::Clip3D && clip_ref.clip_3d.getObjectID().isValid()) {
-                (void)loadObject<AnimClip>(clip_ref.clip_3d.getObjectID());
+                (void)loadSync<AnimClip>(clip_ref.clip_3d.getObjectID());
             }
         }
         return controller;
@@ -293,7 +371,14 @@ namespace dodoe {
         if (!asset) {
             return nullptr;
         }
-        return TextureCubemap::Create(id, *asset);
+        auto* render_system = GetRenderSystem();
+        auto* render_service = render_system ? render_system->getSharedRenderService() : nullptr;
+        auto* texture_manager = render_service ? render_service->getTextureManager() : nullptr;
+        if (!texture_manager) {
+            DO_WARN("ResourceManager: TextureManager unavailable while creating TextureCubemap");
+            return nullptr;
+        }
+        return texture_manager->createTextureCubemap(id, *asset);
     }
 
     UIDocument* ResourceManager::loadUIDocument(const ObjectID& id) {

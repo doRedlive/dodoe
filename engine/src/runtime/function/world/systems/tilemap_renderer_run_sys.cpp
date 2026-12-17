@@ -70,8 +70,9 @@ namespace dodoe {
             resources.mix(object_id.local_id);
             const auto retry = m_resource_retry_after.find(object_id.asset_id);
             if (!tm.dirty && retry != m_resource_retry_after.end() && now < retry->second) continue;
-            const ObjectHandle tileset_handle = ResourceManager::Self().getObject<Tileset>(object_id);
-            auto* tileset = tileset_handle.getAs<Tileset>();
+            auto& resources_manager = ResourceManager::Self();
+            resources_manager.requestLoad<Tileset>(object_id);
+            auto* tileset = resources_manager.findLoaded<Tileset>(object_id);
             if (!tileset) {
                 m_resource_retry_after[object_id.asset_id] = now + std::chrono::seconds(1);
                 continue;

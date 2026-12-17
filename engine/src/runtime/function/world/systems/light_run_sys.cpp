@@ -13,7 +13,8 @@ namespace dodoe {
 
     SystemAccess LightRunSystem::getAccess() const {
         return SystemAccessBuilder{}
-            .readsComponents<IDComponent, TransformComponent, DirectionalLightComponent, PointLightComponent, SpotLightComponent, ActiveComponent, HierarchyComponent>()
+            .readsComponents<TransformComponent, ActiveComponent, HierarchyComponent>()
+            .writesComponents<IDComponent, DirectionalLightComponent, PointLightComponent, SpotLightComponent>()
             .build();
     }
 
@@ -187,7 +188,6 @@ namespace dodoe {
             transform_revision_it->second != transform.world_revision;
         return submitted_it == m_submitted_lights.end() ||
             submitted_it->second != kind ||
-            !GetRenderSystem()->getRenderScene()->hasLight(id.id) ||
             transform_changed ||
             id.dirty ||
             light_dirty;

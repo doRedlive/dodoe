@@ -16,7 +16,8 @@ namespace dodoe {
 
     SystemAccess FoliageRendererRunSystem::getAccess() const {
         return SystemAccessBuilder{}
-            .readsComponents<IDComponent, TransformComponent, FoliageRendererComponent, HierarchyComponent, ActiveComponent>()
+            .readsComponents<TransformComponent, ActiveComponent>()
+            .writesComponents<IDComponent, FoliageRendererComponent, HierarchyComponent>()
             .build();
     }
 
@@ -36,7 +37,9 @@ namespace dodoe {
             auto& foliage = entity.getComponent<FoliageRendererComponent>();
             active_objects.insert(id.id);
 
-            syncFoliageRenderer(entity);
+            const Bool needs_sync = needsObjectSync(entity);
+            const Bool sync_completed = syncFoliageRenderer(entity);
+            if (needs_sync && !sync_completed) continue;
             m_transform_revisions[id.id] = transform.world_revision;
 
             if (entity.hasComponent<HierarchyComponent>()) {
@@ -58,12 +61,23 @@ namespace dodoe {
             return false;
         }
 
-        const ObjectHandle mesh_handle = ResourceManager::Self().getObject<Mesh>(foliage.mesh.getObjectID());
-        Mesh* resolved = mesh_handle.getAs<Mesh>();
-        if (!resolved) {
+        auto& resources = ResourceManager::Self();
+        const ObjectID mesh_id = foliage.mesh.getObjectID();
+        if (!mesh_id.isValid()) {
             RenderCommandQueue::RemovePrimitive(id.id);
             m_submitted_objects.erase(id.id);
+            m_submitted_meshes.erase(id.id);
             return true;
+        }
+        resources.requestLoad<Mesh>(mesh_id);
+        Mesh* resolved = resources.findLoaded<Mesh>(mesh_id);
+        if (!resolved) return false;
+        const ObjectHandle mesh_handle = resolved->getHandle();
+        for (const auto& material_ref : foliage.override_materials) {
+            const ObjectID material_id = material_ref.getObjectID();
+            if (!material_id.isValid()) continue;
+            resources.requestLoad<Material>(material_id);
+            if (!resources.findLoaded<Material>(material_id)) return false;
         }
 
         auto render_object = buildRenderObject(foliage, resolved);
@@ -71,6 +85,7 @@ namespace dodoe {
         render_object->setWorldTransform(buildWorldMatrix(transform));
         RenderCommandQueue::AddPrimitive(std::move(render_object));
         m_submitted_objects.insert(id.id);
+        m_submitted_meshes[id.id] = mesh_handle;
         return true;
     }
 
@@ -79,6 +94,7 @@ namespace dodoe {
             if (!active_objects.contains(*it)) {
                 RenderCommandQueue::RemovePrimitive(*it);
                 m_transform_revisions.erase(*it);
+                m_submitted_meshes.erase(*it);
                 it = m_submitted_objects.erase(it);
                 continue;
             }
@@ -92,13 +108,29 @@ namespace dodoe {
         const auto& foliage = entity.getComponent<FoliageRendererComponent>();
         const bool hierarchy_dirty = entity.hasComponent<HierarchyComponent>() && entity.getComponent<HierarchyComponent>().dirty;
 
-        const auto* render_object = GetRenderSystem()->getRenderScene()->findPrimitive(id.id);
+        auto& resources = ResourceManager::Self();
+        const ObjectID mesh_id = foliage.mesh.getObjectID();
+        if (!mesh_id.isValid()) {
+            return m_submitted_objects.contains(id.id) || id.dirty || foliage.dirty;
+        }
+        resources.requestLoad<Mesh>(mesh_id);
+        Mesh* loaded_mesh = resources.findLoaded<Mesh>(mesh_id);
+        const ObjectHandle mesh_handle = loaded_mesh ? loaded_mesh->getHandle() : ObjectHandle{};
+        const auto submitted_mesh = m_submitted_meshes.find(id.id);
         const auto revision_it = m_transform_revisions.find(id.id);
         const bool transform_changed = revision_it == m_transform_revisions.end() ||
             revision_it->second != transform.world_revision;
+        if (mesh_id.isValid()) {
+            for (const auto& material_ref : foliage.override_materials) {
+                const ObjectID material_id = material_ref.getObjectID();
+                if (!material_id.isValid()) continue;
+                resources.requestLoad<Material>(material_id);
+                if (!resources.findLoaded<Material>(material_id)) return true;
+            }
+        }
         return !m_submitted_objects.contains(id.id) ||
-            render_object == nullptr ||
-            render_object->getRenderObjectType() != RenderObjectType::Foliage ||
+            submitted_mesh == m_submitted_meshes.end() ||
+            submitted_mesh->second != mesh_handle ||
             transform_changed ||
             hierarchy_dirty ||
             id.dirty ||
@@ -113,8 +145,8 @@ namespace dodoe {
             foliage_type.override_materials.clear();
             foliage_type.override_materials.reserve(component.override_materials.size());
             for (const auto& override_material : component.override_materials) {
-                foliage_type.override_materials.push_back(
-                    ResourceManager::Self().getObject<Material>(override_material.getObjectID()));
+                const auto* material = ResourceManager::Self().findLoaded<Material>(override_material.getObjectID());
+                foliage_type.override_materials.push_back(material ? material->getHandle() : ObjectHandle{});
             }
             foliage_type.mobility = component.mobility;
             foliage_type.visible = component.visible;

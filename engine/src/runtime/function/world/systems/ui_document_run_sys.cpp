@@ -23,7 +23,12 @@ namespace dodoe {
                 return;
             }
 
-            const ObjectHandle document_handle = ResourceManager::Self().getObject<UIDocument>(document.document.getObjectID());
+            const ObjectHandle document_handle = [&] {
+                if (auto* document_object = ResourceManager::Self().loadSync<UIDocument>(document.document.getObjectID())) {
+                    return document_object->getHandle();
+                }
+                return ObjectHandle{};
+            }();
             UIDocument* resolved = document_handle.getAs<UIDocument>();
             if (!resolved) {
                 return;

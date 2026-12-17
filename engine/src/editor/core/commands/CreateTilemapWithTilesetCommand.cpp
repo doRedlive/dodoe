@@ -51,7 +51,7 @@ bool CreateTilemapWithTilesetCommand::execute(EditorDocumentModel& model)
     auto& resourceManager = dodoe::ResourceManager::Self();
     auto* assetManager = resourceManager.getAssetManager();
 
-    dodoe::Tileset* tileset = resourceManager.loadObject<dodoe::Tileset>(ObjectID{m_tilesetAssetId, 0});
+    dodoe::Tileset* tileset = resourceManager.loadSync<dodoe::Tileset>(ObjectID{m_tilesetAssetId, 0});
     if (!tileset) {
         return false;
     }

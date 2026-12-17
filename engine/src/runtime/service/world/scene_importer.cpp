@@ -140,7 +140,7 @@ namespace dodoe {
             return;
         }
 
-        Mesh* mesh = ResourceManager::Self().loadObject<Mesh>(ref);
+        Mesh* mesh = ResourceManager::Self().loadSync<Mesh>(ref);
         if (!mesh) {
             DO_ERROR("SceneImporter::ImportModel: failed to load Mesh for '{}'", path);
             return;
@@ -202,7 +202,7 @@ namespace dodoe {
             return;
         }
 
-        Sprite* sprite = ResourceManager::Self().loadObjectByPath<Sprite>(FileID(path));
+        Sprite* sprite = ResourceManager::Self().loadSyncByPath<Sprite>(FileID(path));
         if (!sprite) {
             DO_WARN("SceneImporter::ImportSprite: no sprite sub-asset for '{}'", path);
             return;
@@ -228,7 +228,7 @@ namespace dodoe {
         Prefab* prefab = prefab_ref.get();
         if (!prefab && prefab_ref.isAssigned()) {
             const ObjectID& id = prefab_ref.getObjectID();
-            prefab = ResourceManager::Self().loadObject<Prefab>(id);
+            prefab = ResourceManager::Self().loadSync<Prefab>(id);
         }
         if (!prefab) {
             return Entity::NullEntity();
@@ -304,7 +304,7 @@ namespace dodoe {
         Prefab* prefab = prefab_ref.get();
         if (!prefab && prefab_ref.isAssigned()) {
             const ObjectID& id = prefab_ref.getObjectID();
-            prefab = ResourceManager::Self().loadObject<Prefab>(id);
+            prefab = ResourceManager::Self().loadSync<Prefab>(id);
         }
         if (prefab) {
             return &prefab->getSceneRes();
